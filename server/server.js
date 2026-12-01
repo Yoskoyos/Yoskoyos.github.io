@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v13.6: camere pe înregistrare la mișcare — alertă „nu înregistrează” după 48 h fără înregistrări (era 24 h).
 // v13.5: POST /public/retragere — retragere din contract / anularea comenzii online, cu confirmare imediată pe e-mail.
 // v13.4: plata cu cardul NETOPIA în magazin: /plata/<comandă> (redirecționare criptată), /netopia/ipn (confirmare), pagina de rezultat.
 // v13.3: NETOPIA — fără verificarea „pereche” între .cer și .key (sunt chei diferite: publică NETOPIA / privată comerciant).
@@ -46,7 +47,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 13.5;
+const VERSION_NUM    = 13.6;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -469,11 +470,11 @@ async function probeNvr(nvr, cred) {
 
 /* Verificare înregistrare — caută în NVR înregistrări reale, cameră cu cameră (ca la Redare):
    • camere pe înregistrare CONTINUĂ: la 15 min, fereastra = ultimele 2 ore (segmentele în curs pot apărea abia după ce se închid); alertă după 2 căutări la rând fără nimic
-   • camere pe înregistrare la MIȘCARE / evenimente: la 6 ore, fereastra = ultimele 12 ore; alertă dacă în 12 ore n-a înregistrat nimic
+   • camere pe înregistrare la MIȘCARE / evenimente: la 6 ore, fereastra = ultimele 48 de ore; alertă dacă în 48 de ore n-a înregistrat nimic
    Doar pentru camere online și HDD bun (acelea au alertele lor). */
 const REC_EVERY_MS = parseInt(process.env.REC_EVERY_MS || '900000', 10);          // 15 min
 const REC_MOT_EVERY_MS = parseInt(process.env.REC_MOT_EVERY_MS || '21600000', 10); // 6 ore
-const REC_TRACKS_EVERY_MS = 6 * 3600e3, REC_WINDOW_MIN = 120, REC_MOT_WINDOW_MIN = 24 * 60;   // la mișcare: alertă abia după 24 h fără nicio înregistrare
+const REC_TRACKS_EVERY_MS = 6 * 3600e3, REC_WINDOW_MIN = 120, REC_MOT_WINDOW_MIN = 48 * 60;   // la mișcare: alertă abia după 48 h fără nicio înregistrare
 const pad2 = n => String(n).padStart(2, '0');
 function nvrWall(xml) {   // <localTime>2026-11-01T11:00:00+02:00</localTime> → ora de pe ceasul NVR-ului
   const m = /<localTime>(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(xml || '');
@@ -573,12 +574,12 @@ async function recCheck(key, nvr, cred) {
       st.recMiss[ch] = 0; st.recBad[ch] = false;
     } else {
       st.recMiss[ch] = (st.recMiss[ch] || 0) + 1;
-      const need = t.cont ? MON_CONFIRM : 1;                                 // la mișcare fereastra e deja de 24 de ore
+      const need = t.cont ? MON_CONFIRM : 1;                                 // la mișcare fereastra e deja de 48 de ore
       if (st.recMiss[ch] >= need && !st.recBad[ch]) {
         st.recBad[ch] = true;
         lines.push({ kind: 'crit', text: t.cont
           ? `🔴 ${chLbl(st, ch)} — NU ÎNREGISTREAZĂ (nicio înregistrare în ultimele 2 ore, deși camera e online)`
-          : `🔴 ${chLbl(st, ch)} — NU ÎNREGISTREAZĂ (înregistrare la mișcare: nimic în ultimele 24 de ore, deși camera e online)` });
+          : `🔴 ${chLbl(st, ch)} — NU ÎNREGISTREAZĂ (înregistrare la mișcare: nimic în ultimele 48 de ore, deși camera e online)` });
       }
     }
   }
