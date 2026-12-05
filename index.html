@@ -2670,6 +2670,8 @@ html,body{overflow-x:hidden}
         <div class="fg"><label for="ctm-sub">Tipul</label><select id="ctm-sub"></select></div>
       </div>
       <div class="fg"><label for="ctm-specs">Caracteristici (câte una pe rând)</label><textarea id="ctm-specs" rows="5" placeholder="Rezoluție 4 MP (2560 × 1440)&#10;Lentilă 2,8 mm&#10;Infraroșu și lumină albă până la 40 m&#10;Protecție IP67"></textarea></div>
+      <div class="fg"><label for="ctm-desc">Descriere (paragrafe separate de un rând gol)</label><textarea id="ctm-desc" rows="5" placeholder="Câteva propoziții despre produs: pentru ce e bun, ce îl face special."></textarea></div>
+      <div class="fg"><label for="ctm-pack">Pachetul conține (câte un lucru pe rând)</label><textarea id="ctm-pack" rows="3" placeholder="1 × cameră&#10;1 × șablon de montaj"></textarea></div>
       <div class="cm-sec">Vânzare pe site</div>
       <label class="cm-check" style="font-weight:700"><input type="checkbox" id="ctm-sell"> Se vinde pe site (cu preț și „Adaugă în coș”)</label>
       <div id="ctm-sellbox">
@@ -7336,7 +7338,7 @@ function openCatalogModal(x) {
   ctDraft = x ? JSON.parse(JSON.stringify(x)) : { id: null, files: [] };
   qs('#ctm-title').textContent = x ? x.name : 'Echipament nou';
   qs('#ctm-vis').checked = x ? !!x.visible : true; qs('#ctm-name').value = x ? x.name : ''; qs('#ctm-brand').value = x ? x.brand || '' : '';
-  qs('#ctm-model').value = x ? x.model || '' : ''; qs('#ctm-cat').value = x ? x.cat : 'exterior'; ctmSubFill(x ? x.sub : ''); qs('#ctm-specs').value = x ? x.specs || '' : '';
+  qs('#ctm-model').value = x ? x.model || '' : ''; qs('#ctm-cat').value = x ? x.cat : 'exterior'; ctmSubFill(x ? x.sub : ''); qs('#ctm-specs').value = x ? x.specs || '' : ''; qs('#ctm-desc').value = x ? x.desc || '' : ''; qs('#ctm-pack').value = x ? x.pack || '' : '';
   qs('#ctm-sell').checked = !!(x && x.sell); qs('#ctm-sku').value = x ? x.sku || '' : ''; qs('#ctm-mk').value = x && x.markup !== '' && x.markup != null ? x.markup : ''; qs('#ctm-price').value = x && x.price ? x.price : ''; qs('#ctm-disc').value = x && x.disc ? x.disc : ''; qs('#ctm-discu').value = x ? x.discUntil || '' : ''; ctmPriceInfo();
   qs('#ctm-delete').style.display = x ? '' : 'none'; ctFiles(); qs('#catalog-modal').classList.remove('hidden');
   if (!x) setTimeout(() => qs('#ctm-name').focus(), 50);
@@ -7346,7 +7348,7 @@ async function ctmSave(stay) {
   const name = qs('#ctm-name').value.trim(); if (!name) { toast('Scrie denumirea', 'warn'); qs('#ctm-name').focus(); return false; }
   const L = ctSorted();
   const body = { name, brand: qs('#ctm-brand').value.trim(), model: qs('#ctm-model').value.trim(), cat: qs('#ctm-cat').value, sub: qs('#ctm-sub').value, tagline: '',
-    specs: qs('#ctm-specs').value.trim(), visible: qs('#ctm-vis').checked, sell: qs('#ctm-sell').checked, sku: qs('#ctm-sku').value.trim(), markup: qs('#ctm-mk').value.trim(), price: qs('#ctm-price').value.trim() || 0, disc: qs('#ctm-disc').value.trim() || 0, discUntil: qs('#ctm-discu').value, order: ctDraft.id ? (ctDraft.order || 0) : (L.length ? (L[L.length - 1].order || 0) + 1 : 1) };
+    specs: qs('#ctm-specs').value.trim(), desc: qs('#ctm-desc').value.trim(), pack: qs('#ctm-pack').value.trim(), visible: qs('#ctm-vis').checked, sell: qs('#ctm-sell').checked, sku: qs('#ctm-sku').value.trim(), markup: qs('#ctm-mk').value.trim(), price: qs('#ctm-price').value.trim() || 0, disc: qs('#ctm-disc').value.trim() || 0, discUntil: qs('#ctm-discu').value, order: ctDraft.id ? (ctDraft.order || 0) : (L.length ? (L[L.length - 1].order || 0) + 1 : 1) };
   try {
     const r = ctDraft.id ? await clApi('/ops/catalog/' + encodeURIComponent(ctDraft.id), jsonOpt('PUT', body)) : await clApi('/ops/catalog', jsonOpt('POST', body));
     opsApply(r); ctDraft = JSON.parse(JSON.stringify(r.item)); renderCatalog(); ctmPriceInfo();

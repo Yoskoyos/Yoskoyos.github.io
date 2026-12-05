@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.0: descriere și conținutul pachetului la echipamente (desc, pack) → fila „Descriere” pe site.
 // v13.9: mai multe poze pe produs (galeria A2T, maxim 6): POST /ops/photo-gallery; catalogul public dă photos[]; la import se iau automat.
 // v13.8: categorii noi în Echipamente / magazin: Alarme (kituri, accesorii) și Videointerfoane (kituri, accesorii).
 // v13.7: pozele de pe A2T se pot folosi la toate mărcile (acordul A2T); „Poze lipsă” caută la producător, apoi pe A2T.
@@ -50,7 +51,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 13.9;
+const VERSION_NUM    = 14.0;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1677,7 +1678,7 @@ function cleanOp(coll, b, prev) {
   if (coll === 'catalog') {   // echipamentele prezentate pe site (pagina Echipamente)
     return { ...base, name: str(b.name, 160).trim(), brand: str(b.brand, 60), model: str(b.model, 120),
       cat: pick(b.cat, CAT_MAIN, 'altele'), sub: pick(b.sub, Object.values(CAT_SUB).flat().concat(''), ''),
-      tagline: str(b.tagline, 400), specs: str(b.specs, 3000), visible: !!b.visible, order: Math.round(num(b.order)),
+      tagline: str(b.tagline, 400), specs: str(b.specs, 3000), desc: str(b.desc, 4000), pack: str(b.pack, 1500), visible: !!b.visible, order: Math.round(num(b.order)),
       sell: !!b.sell, sku: str(b.sku, 60).trim(), markup: b.markup === '' || b.markup == null ? '' : Math.min(500, Math.max(-50, num(b.markup))), price: Math.max(0, Math.round(num(b.price))),
       disc: Math.min(70, Math.max(0, Math.round(num(b.disc)))), discUntil: ymd(b.discUntil),
       discStart: Math.round(num(b.disc)) > 0 ? (prev && prev.disc > 0 && prev.discStart && (!prev.discUntil || prev.discUntil >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) ? prev.discStart : new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) : '',
@@ -4540,7 +4541,7 @@ function catalogPublic(req, res, pathname) {
     const price = cfg.on && x.sell ? shopPrice(x, cfg) : 0, ref = price ? shopRef(x, cfg) : 0;
     return { id: x.id, name: x.name, brand: x.brand, model: x.model, cat: x.cat, sub: x.sub || guessSub(x), tagline: x.tagline, ...(price ? { price, avail: shopAvail(x, u), sku: x.sku || x.model } : {}),
       ...(ref ? { oldPrice: ref, disc: Math.round((ref - price) / ref * 100), discUntil: x.discUntil || '' } : {}),
-      specs: String(x.specs || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 20), photo: f ? `${base}/public/catalog/${x.id}/photo?v=${f.id}` : '', photos: (x.files || []).filter(y => ['jpg', 'png', 'webp'].includes(y.ext)).slice(0, 8).map(y => `${base}/public/catalog/${x.id}/photo?v=${y.id}`), datasheet: pdf ? `${base}/public/catalog/${x.id}/fisa?v=${pdf.id}` : '' }; });
+      specs: String(x.specs || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 20), desc: String(x.desc || '').split(/\r?\n\s*\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 8), pack: String(x.pack || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 20), photo: f ? `${base}/public/catalog/${x.id}/photo?v=${f.id}` : '', photos: (x.files || []).filter(y => ['jpg', 'png', 'webp'].includes(y.ext)).slice(0, 8).map(y => `${base}/public/catalog/${x.id}/photo?v=${y.id}`), datasheet: pdf ? `${base}/public/catalog/${x.id}/fisa?v=${pdf.id}` : '' }; });
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', ...PUB_CORS });
   res.end(JSON.stringify({ items: out, shop: cfg.on ? { on: true, ship: +cfg.ship || 0, freeOver: +cfg.freeOver || 0, codFee: +cfg.codFee || 0, pickup: false, cod: !!cfg.cod, op: !!cfg.op, card: !!(cfg.card && npReady()), note: cfg.note || '' } : { on: false } }));
 }
