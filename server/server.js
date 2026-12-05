@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v13.8: categorii noi în Echipamente / magazin: Alarme (kituri, accesorii) și Videointerfoane (kituri, accesorii).
 // v13.7: pozele de pe A2T se pot folosi la toate mărcile (acordul A2T); „Poze lipsă” caută la producător, apoi pe A2T.
 // v13.6: camere pe înregistrare la mișcare — alertă „nu înregistrează” după 48 h fără înregistrări (era 24 h).
 // v13.5: POST /public/retragere — retragere din contract / anularea comenzii online, cu confirmare imediată pe e-mail.
@@ -48,7 +49,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 13.7;
+const VERSION_NUM    = 13.8;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1624,8 +1625,8 @@ function saveOps(all) { const tmp = OPS_FILE + '.tmp'; fs.writeFileSync(tmp, JSO
 const pick = (v, list, def) => list.includes(v) ? v : def;
 const hhmm = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '';
 /* Echipamente: categoria mare (cat) + tipul (sub). Camerele păstrează locul de montaj în cat (exterior / interior / lift). */
-const CAT_MAIN = ['exterior', 'interior', 'lift', 'nvr', 'hdd', 'retea', 'alimentare', 'rack', 'monitor', 'altele'];
-const CAT_SUB = { cam: ['bullet', 'dome', 'ptz', 'wifi', 'kit'], hdd: ['hdd', 'microsd'], retea: ['switch', 'router'], alimentare: ['sursa', 'alimentator', 'ups'], rack: ['doza', 'rack', 'cablu', 'accesorii'] };
+const CAT_MAIN = ['exterior', 'interior', 'lift', 'nvr', 'hdd', 'retea', 'alimentare', 'rack', 'monitor', 'alarma', 'interfon', 'altele'];
+const CAT_SUB = { cam: ['bullet', 'dome', 'ptz', 'wifi', 'kit'], hdd: ['hdd', 'microsd'], retea: ['switch', 'router'], alimentare: ['sursa', 'alimentator', 'ups'], rack: ['doza', 'rack', 'cablu', 'accesorii'], alarma: ['alarmkit', 'alarmacc'], interfon: ['vikit', 'viacc'] };
 function guessSub(x) {
   const t = (x.name + ' ' + (x.model || '') + ' ' + (x.sku || '') + ' ' + String(x.specs || '').slice(0, 400)).toLowerCase();
   if (['exterior', 'interior', 'lift'].includes(x.cat)) return /\bkit\b|^iks-|\biks-/.test(t) ? 'kit' : /wi-?fi|wireless|guardian/.test(t) ? 'wifi'
@@ -1633,11 +1634,15 @@ function guessSub(x) {
   if (x.cat === 'hdd') return /micro ?sd|card/.test(t) ? 'microsd' : 'hdd';
   if (x.cat === 'retea') return /switch|poe/.test(t) ? 'switch' : /router|wi-?fi/.test(t) ? 'router' : 'switch';
   if (x.cat === 'alimentare') return /\bups\b/.test(t) ? 'ups' : /alimentator|adaptor/.test(t) ? 'alimentator' : 'sursa';
+  if (x.cat === 'alarma') return /\bkit\b/.test(t) ? 'alarmkit' : 'alarmacc';
+  if (x.cat === 'interfon') return /\bkit\b/.test(t) ? 'vikit' : 'viacc';
   if (x.cat === 'rack') return /doz|jonc|junction/.test(t) ? 'doza' : /\brack\b|cutie|carcas/.test(t) ? 'rack' : /cablu|utp|ftp/.test(t) ? 'cablu' : 'accesorii';
   return '';
 }
 function guessMainCat(x) {   // corectează categoria mare pentru produsele puse la grămadă
   const t = (x.name + ' ' + (x.model || '')).toLowerCase();
+  if (/alarm/.test(t) && /kit|centrala|detector|sirena|tastatur|contact magnetic/.test(t) && !/camer/.test(t)) return 'alarma';
+  if (/videointerfon|video interfon|interfon/.test(t)) return 'interfon';
   if (x.cat === 'retea' || x.cat === 'altele' || x.cat === 'rack') {
     if (/\bups\b|sursa|alimentator|adaptor alimentare/.test(t)) return 'alimentare';
     if (/cablu|\butp\b|\bftp\b/.test(t) && !/switch/.test(t)) return 'rack';

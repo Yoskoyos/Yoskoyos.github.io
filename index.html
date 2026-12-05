@@ -2665,7 +2665,7 @@ html,body{overflow-x:hidden}
         <div class="fg"><label for="ctm-model">Model</label><input type="text" id="ctm-model" placeholder="ex. IPC-B140HA-LUC" autocomplete="off"></div>
       </div>
       <div class="f2">
-        <div class="fg"><label for="ctm-cat">Categoria</label><select id="ctm-cat"><optgroup label="Camere"><option value="exterior">Cameră de exterior</option><option value="interior">Cameră de interior</option><option value="lift">Cameră pentru lift</option></optgroup><option value="nvr">Înregistrator (NVR)</option><option value="hdd">Stocare</option><option value="retea">Rețea</option><option value="alimentare">Alimentare</option><option value="rack">Montaj și accesorii</option><option value="monitor">Monitor</option><option value="altele">Altele</option></select></div>
+        <div class="fg"><label for="ctm-cat">Categoria</label><select id="ctm-cat"><optgroup label="Camere"><option value="exterior">Cameră de exterior</option><option value="interior">Cameră de interior</option><option value="lift">Cameră pentru lift</option></optgroup><option value="nvr">Înregistrator (NVR)</option><option value="hdd">Stocare</option><option value="retea">Rețea</option><option value="alimentare">Alimentare</option><option value="rack">Montaj și accesorii</option><option value="monitor">Monitor</option><option value="alarma">Alarmă</option><option value="interfon">Videointerfon</option><option value="altele">Altele</option></select></div>
         <div class="fg"><label for="ctm-sub">Tipul</label><select id="ctm-sub"></select></div>
       </div>
       <div class="fg"><label for="ctm-specs">Caracteristici (câte una pe rând)</label><textarea id="ctm-specs" rows="5" placeholder="Rezoluție 4 MP (2560 × 1440)&#10;Lentilă 2,8 mm&#10;Infraroșu și lumină albă până la 40 m&#10;Protecție IP67"></textarea></div>
@@ -7119,7 +7119,7 @@ document.querySelectorAll('.nav-tab[data-tab="shop"]').forEach(t => t.addEventLi
 
 /* ── Factură de la furnizor → stoc + echipamente ── */
 let purDraft = null;
-const PUR_CT = { exterior: 'Cameră exterior', interior: 'Cameră interior', lift: 'Cameră lift', nvr: 'Înregistrator (NVR)', hdd: 'Stocare', retea: 'Rețea', alimentare: 'Alimentare', rack: 'Montaj și accesorii', monitor: 'Monitor', altele: 'Altele' };
+const PUR_CT = { exterior: 'Cameră exterior', interior: 'Cameră interior', lift: 'Cameră lift', nvr: 'Înregistrator (NVR)', hdd: 'Stocare', retea: 'Rețea', alimentare: 'Alimentare', rack: 'Montaj și accesorii', monitor: 'Monitor', alarma: 'Alarmă', interfon: 'Videointerfon', altele: 'Altele' };
 qs('#st-inv-btn').addEventListener('click', () => qs('#st-inv-file').click());
 qs('#ct-inv-btn').addEventListener('click', () => qs('#st-inv-file').click());
 qs('#st-inv-file').addEventListener('change', async e => {
@@ -7197,7 +7197,7 @@ function renderStock() {
   let html = low.length && !term ? `<div class="op-banner err">📦 Sub stocul minim: ${low.map(s => `<b>${escapeHtml(s.name)}</b> (${s.qty}/${s.minQty})`).join(', ')}</div>` : '';
   // grupare pe categorii + subcategorii: luate din fișa echipamentului (același cod), altfel din categoria stocului
   const skuN = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const byModel = {}; for (const c of ops.catalog || []) { const k = skuN(c.model); if (k && !byModel[k]) byModel[k] = c; }
-  const GRP = [['cam', 'Camere'], ['nvr', 'NVR-uri'], ['hdd', 'Stocare'], ['retea', 'Rețea'], ['alimentare', 'Alimentare'], ['rack', 'Montaj și accesorii'], ['monitor', 'Monitoare'], ['altele', 'Altele']];
+  const GRP = [['cam', 'Camere'], ['nvr', 'NVR-uri'], ['hdd', 'Stocare'], ['retea', 'Rețea'], ['alimentare', 'Alimentare'], ['rack', 'Montaj și accesorii'], ['monitor', 'Monitoare'], ['alarma', 'Alarme'], ['interfon', 'Videointerfoane'], ['altele', 'Altele']];
   const ST2 = { camera: ['cam', ''], nvr: ['nvr', ''], hdd: ['hdd', ''], switch: ['retea', 'Switch PoE'], cablu: ['rack', 'Cablu'], sursa: ['alimentare', ''], altele: ['altele', ''] };
   const place = { exterior: 'Exterior', interior: 'Interior', lift: 'Lift' };
   const grpOf = s => { const c = byModel[skuN(s.model)];
@@ -7261,9 +7261,9 @@ qs('#sm-delete').addEventListener('click', async () => {
 
 /* ── Echipamente prezentate pe site ── */
 const ctSel = new Set();   // produsele bifate pentru acțiuni în masă (Arată pe site / Ascunde)
-const CT_CAT = { exterior: 'Cameră exterior', interior: 'Cameră interior', lift: 'Cameră lift', nvr: 'Înregistrator (NVR)', hdd: 'Stocare', retea: 'Rețea', alimentare: 'Alimentare', rack: 'Montaj și accesorii', monitor: 'Monitor', altele: 'Altele' };
+const CT_CAT = { exterior: 'Cameră exterior', interior: 'Cameră interior', lift: 'Cameră lift', nvr: 'Înregistrator (NVR)', hdd: 'Stocare', retea: 'Rețea', alimentare: 'Alimentare', rack: 'Montaj și accesorii', monitor: 'Monitor', alarma: 'Alarmă', interfon: 'Videointerfon', altele: 'Altele' };
 const CT_SUB = { cam: [['bullet', 'Bullet'], ['dome', 'Dome / turret'], ['ptz', 'Rotativă (PTZ)'], ['wifi', 'Wi-Fi'], ['kit', 'Kit complet']], hdd: [['hdd', 'Hard disk'], ['microsd', 'Card microSD']],
-  retea: [['switch', 'Switch PoE'], ['router', 'Router / Wi-Fi']], alimentare: [['sursa', 'Sursă'], ['alimentator', 'Alimentator'], ['ups', 'UPS']], rack: [['doza', 'Doză de joncțiune'], ['rack', 'Rack / cutie'], ['cablu', 'Cablu'], ['accesorii', 'Accesorii de montaj']] };
+  retea: [['switch', 'Switch PoE'], ['router', 'Router / Wi-Fi']], alimentare: [['sursa', 'Sursă'], ['alimentator', 'Alimentator'], ['ups', 'UPS']], rack: [['doza', 'Doză de joncțiune'], ['rack', 'Rack / cutie'], ['cablu', 'Cablu'], ['accesorii', 'Accesorii de montaj']], alarma: [['alarmkit', 'Kit alarmă'], ['alarmacc', 'Accesorii alarmă']], interfon: [['vikit', 'Kit videointerfon'], ['viacc', 'Accesorii videointerfon']] };
 const ctSubList = c => CT_SUB[['exterior', 'interior', 'lift'].includes(c) ? 'cam' : c] || [];
 const ctSubName = (c, s) => (ctSubList(c).find(x => x[0] === s) || [])[1] || '';
 function ctmSubFill(sel) { const L = ctSubList(qs('#ctm-cat').value); const box = qs('#ctm-sub'); box.innerHTML = L.length ? L.map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('') : '<option value="">—</option>'; box.disabled = !L.length; }
