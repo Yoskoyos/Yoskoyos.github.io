@@ -1614,6 +1614,17 @@ html,body{overflow-x:hidden}
   .panel > .seg button,.seg#qt-seg button,.seg#shop-seg button{flex:1 0 auto;justify-content:center;padding:10px 14px}
 }
 @media (prefers-reduced-motion: reduce){html .nav,.main,.nav-aura,#nav-mini,#nav-mini svg,.th-pill::before{transition:none!important}}
+.sd-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.sd-k{background:var(--card,var(--bg-2));border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sd-k b{font-size:20px;font-weight:800;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd-k span{font-size:12.5px;font-weight:700;color:var(--fg-2)}.sd-k small{font-size:11.5px;color:var(--fg-3)}
+.sd-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sd-box{background:var(--card,var(--bg-2));border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.sd-h{font-size:13px;font-weight:800;color:var(--fg);margin-bottom:6px}
+.sd-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-top:1px solid var(--border);border-radius:8px}.sd-row:first-child{border-top:0}
+.sd-row>span:not(.qpill):not(.sd-go){flex:1;min-width:0;font-size:13.5px;color:var(--fg)}.sd-row small{display:block;font-size:11.5px;color:var(--fg-3)}
+.sd-n{min-width:28px;font-size:15px;font-weight:800;color:var(--accent,#F59E0B)}.sd-go{color:var(--fg-3);font-size:18px}
+.sd-click{cursor:pointer}.sd-click:hover{background:var(--accent-dim,rgba(245,158,11,.08))}.sd-click:focus-visible{outline:2px solid var(--accent,#F59E0B);outline-offset:1px}
+@media(max-width:900px){.sd-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sd-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1955,7 +1966,19 @@ html,body{overflow-x:hidden}
     </div>
 
     <div class="panel" id="panel-shop">
-      <div class="seg" role="tablist" id="shop-seg"><button type="button" class="on" data-cv="site">Produse</button><button type="button" data-cv="orders">Comenzi <span class="cnt" id="or-badge" hidden></span></button></div>
+      <div class="seg" role="tablist" id="shop-seg"><button type="button" data-cv="dash">Panou</button><button type="button" class="on" data-cv="site">Produse</button><button type="button" data-cv="orders">Comenzi <span class="cnt" id="or-badge" hidden></span></button></div>
+      <div id="ct-view-dash" hidden>
+      <div class="section">
+        <div class="section-hdr"><div class="section-title sec-t">Panou magazin</div><div class="section-action" id="sd-site" style="margin-left:auto">Vezi magazinul pe site ↗</div></div>
+        <div id="sd-shopst" class="cm-hint" style="margin-bottom:12px"></div>
+        <div class="sd-kpi" id="sd-kpi"></div>
+        <div class="sd-grid">
+          <div class="sd-box"><div class="sd-h">De rezolvat</div><div id="sd-todo"></div></div>
+          <div class="sd-box"><div class="sd-h">Cele mai vândute <span class="cm-hint">(ultimele 90 de zile)</span></div><div id="sd-top"></div></div>
+        </div>
+        <div class="sd-box" style="margin-top:12px"><div class="sd-h">Ultimele comenzi</div><div id="sd-last"></div></div>
+      </div>
+      </div>
       <div id="ct-view-site">
       <div class="section">
         <div class="section-hdr">
@@ -1971,7 +1994,7 @@ html,body{overflow-x:hidden}
         <div class="cl-tools ct-tools"><input type="search" class="cl-search" id="ct-q" placeholder="Caută: denumire, marcă, cod…" autocomplete="off">
           <select class="cl-chip" id="ct-fcat" aria-label="Categoria"><option value="">Toate categoriile</option></select>
           <select class="cl-chip" id="ct-fsub" aria-label="Tipul" hidden></select>
-          <select class="cl-chip" id="ct-fst" aria-label="Starea"><option value="">Toate</option><option value="on">Pe site</option><option value="off">Ascunse</option><option value="sell">De vânzare</option><option value="noprice">Fără preț</option><option value="nophoto">Fără poză</option></select></div>
+          <select class="cl-chip" id="ct-fst" aria-label="Starea"><option value="">Toate</option><option value="on">Pe site</option><option value="off">Ascunse</option><option value="sell">De vânzare</option><option value="noprice">Fără preț</option><option value="nophoto">Fără poză</option><option value="disc">Cu reducere</option><option value="a2tout">Epuizate la A2T</option></select></div>
         <div id="ct-bulk" hidden style="position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 10px;border-radius:12px;background:var(--fg);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.18)">
           <b id="ct-bulk-n" style="margin-right:auto">0 selectate</b>
           <button type="button" class="btn" data-bulk="show" style="background:#16A34A;color:#fff;border:0;white-space:nowrap">Arată pe site</button>
@@ -1989,6 +2012,7 @@ html,body{overflow-x:hidden}
         </div>
         <div id="or-shopst" class="cm-hint" style="margin-bottom:12px"></div>
         <div class="qt-stats" id="or-stats"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input class="cl-chip" id="or-q" type="search" placeholder="Caută: nume, telefon, CMD-…" aria-label="Caută comenzi" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtrează după stare" id="or-fst"><button type="button" class="on" data-st="">Toate</button><button type="button" data-st="noua">Noi</button><button type="button" data-st="lucru">În lucru</button><button type="button" data-st="livrata">Livrate</button><button type="button" data-st="anulata">Anulate</button></div></div>
         <div class="cl-list" id="or-list"><div class="cl-empty">Se încarcă…</div></div>
       </div>
       </div>
@@ -7114,11 +7138,11 @@ function showCtView(v) {   // „stock” = tabul Stoc; „site” / „orders�
   if (v === 'stock') { if (!qs('#panel-catalog').classList.contains('on')) goTab('catalog'); return; }
   if (!qs('#panel-shop').classList.contains('on')) { const t = document.querySelector('.nav-tab[data-tab="shop"]'); if (t) { document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('on')); document.querySelectorAll('.panel').forEach(x => x.classList.remove('on')); t.classList.add('on'); qs('#panel-shop').classList.add('on'); loadOps(true); } }
   document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v));
-  qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders';
+  qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; if (v === 'dash') renderShopDash();
   try { localStorage.setItem('yca_shop_view', v); } catch {}
 }
 document.querySelectorAll('#shop-seg button').forEach(b => b.addEventListener('click', () => showCtView(b.dataset.cv)));
-document.querySelectorAll('.nav-tab[data-tab="shop"]').forEach(t => t.addEventListener('click', () => { let v = 'site'; try { v = localStorage.getItem('yca_shop_view') || 'site'; } catch {} document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v)); qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; loadOps(true); }));
+document.querySelectorAll('.nav-tab[data-tab="shop"]').forEach(t => t.addEventListener('click', () => { let v = 'dash'; try { v = localStorage.getItem('yca_shop_view') || 'dash'; } catch {} document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v)); qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; loadOps(true); }));
 
 /* ── Factură de la furnizor → stoc + echipamente ── */
 let purDraft = null;
@@ -7289,6 +7313,7 @@ function ctPass(x) {
   if (sb && x.sub !== sb) return false;
   if (st === 'on' && !x.visible) return false; if (st === 'off' && x.visible) return false; if (st === 'sell' && !x.sell) return false;
   if (st === 'noprice' && !(x.sell && !ctFinal(x))) return false; if (st === 'nophoto' && ctPhoto(x)) return false;
+  if (st === 'disc' && !(x.disc > 0 && (!x.discUntil || x.discUntil >= new Date().toISOString().slice(0, 10)))) return false; if (st === 'a2tout' && !(x.a2t && x.a2t.site && !x.a2t.inStock)) return false;
   return true;
 }
 ['#ct-q', '#ct-fcat', '#ct-fsub', '#ct-fst'].forEach(k => { const el = qs(k); if (el) el.addEventListener(k === '#ct-q' ? 'input' : 'change', () => { if (k === '#ct-fcat') { qs('#ct-fsub').value = ''; } ctFilterUi(); renderCatalog(); }); });
@@ -7457,18 +7482,61 @@ function renderOrders() {
   const okL = L.filter(o => o.status !== 'anulata'), mL = okL.filter(o => o.at >= month.getTime());
   qs('#or-stats').innerHTML = [[nNew, 'noi'], [L.filter(o => ['confirmata', 'expediata'].includes(o.status)).length, 'în lucru'], [mL.length, 'luna aceasta'], [fmtLei(mL.reduce((t, o) => t + o.total, 0)), 'vânzări luna aceasta']].map(([n, l]) => `<div class="qt-stat"><b>${n}</b> ${l}</div>`).join('');
   if (!L.length) { list.innerHTML = '<div class="cl-empty">Nu ai primit încă nicio comandă.<br>Când cineva comandă de pe site, primești notificare și comanda apare aici.</div>'; return; }
-  list.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">${L.map(o => { const st = OR_ST[o.status] || ['?', ''];
+  const fq = ((qs('#or-q') || {}).value || '').trim().toLowerCase(), fst = (document.querySelector('#or-fst button.on') || {}).dataset ? document.querySelector('#or-fst button.on').dataset.st : '';
+  const LF = L.filter(o => (!fst || (fst === 'lucru' ? ['confirmata', 'expediata'].includes(o.status) : o.status === fst)) && (!fq || ['cmd-' + o.no, o.c.name, o.c.phone, o.c.email, o.c.company, o.c.city, o.awb].join(' ').toLowerCase().includes(fq)))
+    .sort((a, b) => (b.status === 'noua') - (a.status === 'noua') || b.at - a.at);
+  if (!LF.length) { list.innerHTML = '<div class="cl-empty">Nicio comandă pentru filtrul ales.</div>'; return; }
+  list.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">${LF.map(o => { const st = OR_ST[o.status] || ['?', ''];
     return `<div class="cl-card" role="button" tabindex="0" data-orid="${escapeHtml(o.id)}">
       <div class="cl-main"><div class="cl-name"><span>CMD-${o.no} · ${escapeHtml(o.c.type === 'pj' && o.c.company ? o.c.company : o.c.name)}</span></div>
-      <div class="cl-sub">${escapeHtml(new Date(o.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${o.lines.reduce((t, l) => t + l.qty, 0)} buc. · ${escapeHtml(OR_PAY[o.pay] || o.pay)}${orCard(o)}${o.delivery === 'curier' ? ' · curier ' + escapeHtml(o.c.city || '') : ' · ridicare'}${o.mailErr ? ' · <span style="color:var(--err)">e-mailul de confirmare nu a plecat</span>' : ''}</div></div>
+      <div class="cl-sub">${escapeHtml(new Date(o.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${o.lines.reduce((t, l) => t + l.qty, 0)} buc. · ${escapeHtml(OR_PAY[o.pay] || o.pay)}${orCard(o)}${o.awb ? ' · AWB ' + escapeHtml(o.awb) : ''}${o.delivery === 'curier' ? ' · curier ' + escapeHtml(o.c.city || '') : ' · ridicare'}${o.mailErr ? ' · <span style="color:var(--err)">e-mailul de confirmare nu a plecat</span>' : ''}</div></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0"><b style="white-space:nowrap">${fmtLei(o.total)}</b><span class="qpill ${st[1]}">${st[0]}</span></div></div>`; }).join('')}</div>`;
 }
+qs('#or-q').addEventListener('input', renderOrders);
+qs('#or-fst').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (!b) return; document.querySelectorAll('#or-fst button').forEach(x => x.classList.toggle('on', x === b)); renderOrders(); });
+function renderShopDash() {
+  const box = qs('#sd-kpi'); if (!box || !ops) return;
+  const L = (ops.orders || []), ok = L.filter(o => o.status !== 'anulata'), now = Date.now();
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const m0 = new Date(d0); m0.setDate(1);
+  const sum = A => A.reduce((t, o) => t + (+o.total || 0), 0);
+  const today = ok.filter(o => o.at >= d0.getTime()), week = ok.filter(o => o.at >= now - 7 * 864e5), month = ok.filter(o => o.at >= m0.getTime());
+  const nNew = L.filter(o => o.status === 'noua').length, nWork = L.filter(o => ['confirmata', 'expediata'].includes(o.status)).length;
+  const k = (v, l, sub, act) => `<div class="sd-k${act ? ' sd-click' : ''}"${act ? ` data-sdgo="${act}" role="button" tabindex="0"` : ''}><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  box.innerHTML = k(fmtLei(sum(today)), 'Azi', today.length + ' comenzi') + k(fmtLei(sum(week)), 'Ultimele 7 zile', week.length + ' comenzi') + k(fmtLei(sum(month)), 'Luna aceasta', month.length + ' comenzi') +
+    k(month.length ? fmtLei(Math.round(sum(month) / month.length)) : '—', 'Valoare medie', 'pe comandă, luna aceasta') + k(nNew, 'Comenzi noi', nWork + ' în lucru', 'orders:noua');
+  const cfg = ops.shopCfg || {}; qs('#sd-shopst').innerHTML = cfg.on ? '<span style="color:var(--ok);font-weight:700">● Magazinul e pornit</span>' + (cfg.card ? ' · plata cu cardul e activă' : ' · plata cu cardul e oprită') : '<span style="color:var(--warn);font-weight:700">● Magazinul e oprit</span> — pornește-l din Comenzi → Setări magazin.';
+  const C = (ops.catalog || []).filter(x => x.visible), today10 = new Date().toISOString().slice(0, 10), in7 = new Date(now + 7 * 864e5).toISOString().slice(0, 10);
+  const todo = [
+    [C.filter(x => x.sell && !ctFinal(x)).length, 'produse pe site fără preț', 'apar cu „Preț la cerere”', 'noprice'],
+    [C.filter(x => !ctPhoto(x)).length, 'produse pe site fără poză', '', 'nophoto'],
+    [C.filter(x => x.a2t && x.a2t.site && !x.a2t.inStock).length, 'produse epuizate la A2T', 'apar „La comandă” pe site', 'a2tout'],
+    [C.filter(x => x.disc > 0 && x.discUntil && x.discUntil >= today10 && x.discUntil <= in7).length, 'reduceri care expiră în 7 zile', '', 'disc'],
+    [nNew, 'comenzi noi de confirmat', 'sună clientul și schimbă starea', 'orders:noua'],
+    [L.filter(o => o.status === 'expediata' && now - ((o.history || []).slice(-1)[0] || {}).t > 5 * 864e5).length, 'comenzi expediate de peste 5 zile', 'verifică dacă au fost livrate', 'orders:lucru']];
+  const T = todo.filter(t => t[0] > 0);
+  qs('#sd-todo').innerHTML = T.length ? T.map(t => `<div class="sd-row sd-click" data-sdgo="${t[3]}" role="button" tabindex="0"><b class="sd-n">${t[0]}</b><span>${t[1]}${t[2] ? `<small>${t[2]}</small>` : ''}</span><span class="sd-go">›</span></div>`).join('') : '<div class="cm-hint" style="padding:6px 0">Totul e în regulă ✓</div>';
+  const cnt = {}; for (const o of ok.filter(o => o.at >= now - 90 * 864e5)) for (const l of o.lines || []) { const key = l.id || l.sku || l.name; cnt[key] = cnt[key] || { name: l.name, q: 0, v: 0 }; cnt[key].q += +l.qty || 0; cnt[key].v += (+l.qty || 0) * (+l.price || 0); }
+  const top = Object.values(cnt).sort((a, b) => b.q - a.q).slice(0, 6);
+  qs('#sd-top').innerHTML = top.length ? top.map((t, i) => `<div class="sd-row"><b class="sd-n">${i + 1}</b><span>${escapeHtml(t.name)}<small>${t.q} buc. · ${fmtLei(t.v)}</small></span></div>`).join('') : '<div class="cm-hint" style="padding:6px 0">Încă nu ai vânzări. Primele produse vândute apar aici.</div>';
+  const last = L.slice().sort((a, b) => b.at - a.at).slice(0, 5);
+  qs('#sd-last').innerHTML = last.length ? last.map(o => { const st = OR_ST[o.status] || ['?', '']; return `<div class="sd-row sd-click" data-sdord="${escapeHtml(o.id)}" role="button" tabindex="0"><b class="sd-n" style="min-width:74px">CMD-${o.no}</b><span>${escapeHtml(o.c.type === 'pj' && o.c.company ? o.c.company : o.c.name)}<small>${escapeHtml(new Date(o.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${fmtLei(o.total)}</small></span><span class="qpill ${st[1]}">${st[0]}</span></div>`; }).join('') : '<div class="cm-hint" style="padding:6px 0">Nu ai încă nicio comandă.</div>';
+}
+qs('#ct-view-dash').addEventListener('click', e => {
+  const o = e.target.closest('[data-sdord]'); if (o) { const x = (ops.orders || []).find(z => z.id === o.dataset.sdord); if (x) openOrder(x); return; }
+  const g = e.target.closest('[data-sdgo]'); if (!g) return; const v = g.dataset.sdgo;
+  if (v.startsWith('orders:')) { showCtView('orders'); const st = v.slice(7); document.querySelectorAll('#or-fst button').forEach(b => b.classList.toggle('on', b.dataset.st === st)); renderOrders(); return; }
+  showCtView('site'); ['#ct-q', '#ct-fcat', '#ct-fsub'].forEach(k => { const el = qs(k); if (el) el.value = ''; }); const f = qs('#ct-fst'); if (f) { f.value = v; f.dispatchEvent(new Event('change')); }
+});
+qs('#ct-view-dash').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); } });
+qs('#sd-site').addEventListener('click', () => window.open('https://supraveghere24h.ro/echipamente', '_blank', 'noopener'));
 function openOrder(o) {
   omDraft = o; const c = o.c, tel = c.phone.replace(/[^\d+]/g, ''), wa = tel.replace(/^\+/, '').replace(/^0/, '40');
   qs('#om-title').textContent = `Comanda CMD-${o.no}`;
   const row = (k, v) => v ? `<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)"><span style="color:var(--fg-3);min-width:110px">${k}</span><span style="flex:1">${v}</span></div>` : '';
   qs('#om-body').innerHTML = `
     <div class="fg"><label for="om-st">Stare</label><select id="om-st">${Object.entries(OR_ST).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${o.delivery === 'curier' ? `<div class="fg" style="flex:1;min-width:140px"><label for="om-cr">Curier</label><select id="om-cr"><option value="">—</option>${[['fan', 'FAN Courier'], ['sameday', 'Sameday'], ['cargus', 'Cargus'], ['dpd', 'DPD'], ['gls', 'GLS'], ['alt', 'Alt curier']].map(([k, v]) => `<option value="${k}" ${k === o.courier ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="fg" style="flex:1;min-width:160px"><label for="om-awb">Număr AWB</label><input id="om-awb" value="${escapeHtml(o.awb || '')}" placeholder="ex. 2400123456789" autocomplete="off"></div>` : ''}</div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 0"><input type="checkbox" id="om-notify" checked><span>Trimite e-mail clientului când schimb starea<span class="cm-hint" style="display:block">la confirmare, la expediere (cu AWB), la livrare și la anulare</span></span></label>
     <div class="om-act" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="btn" href="tel:${escapeHtml(tel)}">📞 Sună</a><a class="btn" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:${escapeHtml(c.email)}?subject=${encodeURIComponent('Comanda CMD-' + o.no + ' – SUPRAVEGHERE24h')}">✉️ E-mail</a></div>
     <div class="cm-sec">Produse</div>
     ${o.lines.map(l => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)"><span style="flex:1">${l.qty} × <b>${escapeHtml(l.name)}</b><br><span class="cm-hint">${escapeHtml(l.sku || '')} · ${{ stoc: 'era în stocul tău', furnizor: 'în stoc la A2T', comanda: 'la comandă' }[l.avail] || ''}</span></span><b style="white-space:nowrap">${fmtLei(l.qty * l.price)}</b></div>`).join('')}
@@ -7490,7 +7558,7 @@ qs('#om-x').addEventListener('click', closeOrder); qs('#om-cancel').addEventList
 qs('#shopord-modal').addEventListener('click', e => { if (e.target.id === 'shopord-modal') closeOrder(); });
 qs('#om-save').addEventListener('click', async () => {
   if (!omDraft) return;
-  try { const r = await clApi('/ops/orders/' + encodeURIComponent(omDraft.id), jsonOpt('PUT', { status: qs('#om-st').value, notes: qs('#om-notes').value })); opsApply(r); renderOrders(); closeOrder(); toast('Comandă salvată', 'ok'); } catch (e) { toast(e.message, 'err'); }
+  try { const r = await clApi('/ops/orders/' + encodeURIComponent(omDraft.id), jsonOpt('PUT', { status: qs('#om-st').value, notes: qs('#om-notes').value, notify: qs('#om-notify').checked, ...(qs('#om-awb') ? { awb: qs('#om-awb').value.trim(), courier: qs('#om-cr').value } : {}) })); opsApply(r); renderOrders(); renderShopDash(); closeOrder(); toast(r.mailed === true ? 'Comandă salvată · clientul a primit e-mail' : r.mailed === false ? 'Comandă salvată · e-mailul NU a plecat (verifică setările de e-mail)' : 'Comandă salvată', r.mailed === false ? 'warn' : 'ok'); } catch (e) { toast(e.message, 'err'); }
 });
 qs('#om-delete').addEventListener('click', async () => {
   if (!omDraft || !(await confirmDialog({ title: `Ștergi comanda CMD-${omDraft.no}?`, html: 'Dispare definitiv din listă. Pentru o comandă renunțată e mai bine s-o treci „Anulată”.', okLabel: 'Șterge' }))) return;

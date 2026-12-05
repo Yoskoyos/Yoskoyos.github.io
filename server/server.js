@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.1: comenzi — AWB și curier, e-mail automat către client la confirmare / expediere / livrare / anulare.
 // v14.0: descriere și conținutul pachetului la echipamente (desc, pack) → fila „Descriere” pe site.
 // v13.9: mai multe poze pe produs (galeria A2T, maxim 6): POST /ops/photo-gallery; catalogul public dă photos[]; la import se iau automat.
 // v13.8: categorii noi în Echipamente / magazin: Alarme (kituri, accesorii) și Videointerfoane (kituri, accesorii).
@@ -51,7 +52,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.0;
+const VERSION_NUM    = 14.1;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1900,6 +1901,29 @@ async function shopTick(db) {
 }
 const ORDER_ST = ['noua', 'confirmata', 'expediata', 'livrata', 'anulata'];
 const lei2 = v => (+v || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lei';
+// e-mail către client când comanda își schimbă starea (confirmată / expediată cu AWB / livrată / anulată)
+const COURIERS = { fan: ['FAN Courier', a => 'https://www.fancourier.ro/awb-tracking/?tracking=' + encodeURIComponent(a)], sameday: ['Sameday', a => 'https://sameday.ro/#awb=' + encodeURIComponent(a)], cargus: ['Cargus', null], dpd: ['DPD', null], gls: ['GLS', null], alt: ['curier', null] };
+async function orderStatusMail(o) {
+  if (!mailReady() || !o.c || !o.c.email) return false;
+  const c = o.c, first = escHtml(String(c.name || '').split(' ')[0]), no = 'CMD-' + o.no, cr = COURIERS[o.courier] || null;
+  const trk = o.awb ? `${cr ? cr[0] : 'curier'}, AWB <b>${escHtml(o.awb)}</b>${cr && cr[1] ? ` · <a href="${cr[1](o.awb)}" style="color:#1B7AB3">urmărește coletul</a>` : ''}` : '';
+  const M = {
+    confirmata: [`Comanda ${no} a fost confirmată`, `Comanda ta <b>${no}</b> a fost confirmată. ${o.delivery === 'curier' ? 'O pregătim pentru expediere și îți scriem când pleacă spre tine.' : 'Te sunăm pentru ora la care o poți ridica.'}`],
+    expediata: [`Comanda ${no} a plecat spre tine`, `Comanda ta <b>${no}</b> a fost predată curierului.${trk ? '<br>' + trk + '.' : ''} De obicei ajunge în 1–3 zile lucrătoare.${o.pay === 'ramburs' ? ` Plata se face la curier: <b>${lei2(o.total)}</b>.` : ''}`],
+    livrata: [`Comanda ${no} a fost livrată`, `Comanda ta <b>${no}</b> a fost livrată. Îți mulțumim că ai cumpărat de la noi! Dacă ai întrebări despre montaj sau configurare, ne poți suna la 0763 354 355.`],
+    anulata: [`Comanda ${no} a fost anulată`, `Comanda ta <b>${no}</b> a fost anulată. Dacă ai plătit deja, îți returnăm banii în cel mult 14 zile. Pentru întrebări ne poți suna la 0763 354 355.`]
+  }[o.status]; if (!M) return false;
+  const lines = (o.lines || []).map(l => `${l.qty} × ${escHtml(l.name)}`).join('<br>');
+  const html = `<!doctype html><html lang="ro"><body style="margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#1d2433"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:100%;background:#fff;border-radius:14px;overflow:hidden">
+<tr><td style="height:5px;background:#0D1F33;background-image:linear-gradient(90deg,#0D1F33,#1B7AB3 60%,#F5A100);font-size:0">&nbsp;</td></tr>
+<tr><td style="padding:22px 30px 6px"><img src="https://app.supraveghere24h.ro/tools/contract/logo-antet.png" width="210" alt="SUPRAVEGHERE24h" style="display:block;border:0;width:210px;height:auto"></td></tr>
+<tr><td style="padding:14px 30px 8px;font-size:15px;line-height:24px;color:#3b4456">Bună ziua, ${first},<br><br>${M[1]}</td></tr>
+<tr><td style="padding:6px 30px 18px;font-size:13px;line-height:21px;color:#6b7487">${lines}<br><b style="color:#1d2433">Total: ${lei2(o.total)}</b></td></tr>
+<tr><td style="padding:14px 30px;background:#0D1F33;font-size:11px;line-height:17px;color:#b9c6dc">YCA SOLUTIONS S.R.L. · CUI 45211628 · 0763 354 355 · contact@supraveghere24h.ro</td></tr></table></td></tr></table></body></html>`;
+  const text = `Bună ziua, ${String(c.name || '').split(' ')[0]},\n\n${M[1].replace(/<br>/g, '\n').replace(/<[^>]+>/g, '')}\n\n${(o.lines || []).map(l => `${l.qty} × ${l.name}`).join('\n')}\nTotal: ${lei2(o.total)}\n\nYCA SOLUTIONS S.R.L. · 0763 354 355`;
+  try { return await sendMail(c.email, `${M[0]} – SUPRAVEGHERE24h`, text, html); } catch { return false; }
+}
 async function handlePublicOrder(req, res) {
   const send = (st, o) => { res.writeHead(st, { 'Content-Type': 'application/json; charset=utf-8', ...PUB_CORS }); res.end(JSON.stringify(o)); };
   if (pubLimited(req, 5)) return send(429, { error: 'Prea multe comenzi trimise. Încearcă mai târziu sau sună-ne la 0763 354 355.' });
@@ -2249,9 +2273,14 @@ async function handleOps(req, res, pathname) {
     if (parts.length === 2 && req.method === 'GET') return sendJson(res, 200, shopView());
     if (!o) return sendJson(res, 404, { error: 'Comandă inexistentă' });
     if (req.method === 'PUT') { const b = await readJson(req) || {};
-      if (b.status && ORDER_ST.includes(b.status) && b.status !== o.status) { o.status = b.status; o.history = (o.history || []).concat({ t: Date.now(), st: b.status, by: ctx.uname }).slice(-30); }
+      if (b.awb !== undefined) o.awb = str(b.awb, 60).trim();
+      if (b.courier !== undefined) o.courier = COURIERS[b.courier] ? b.courier : '';
+      let mailed = null;
+      if (b.status && ORDER_ST.includes(b.status) && b.status !== o.status) { o.status = b.status; const h = { t: Date.now(), st: b.status, by: ctx.uname };
+        if (b.notify !== false && b.status !== 'noua') { mailed = await orderStatusMail(o); h.mail = !!mailed; }
+        o.history = (o.history || []).concat(h).slice(-30); }
       if (b.notes !== undefined) o.notes = str(b.notes, 3000);
-      saveOps(all); return sendJson(res, 200, { item: o, ...shopView() }); }
+      saveOps(all); return sendJson(res, 200, { item: o, mailed, ...shopView() }); }
     if (req.method === 'DELETE') { if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' }); u.orders = u.orders.filter(x => x !== o); saveOps(all); return sendJson(res, 200, shopView()); }
   }
   if (coll === 'a2t-stock' && req.method === 'GET') {   // stoc + preț live la A2T pentru codurile din ofertă
