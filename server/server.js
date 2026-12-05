@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v13.7: pozele de pe A2T se pot folosi la toate mărcile (acordul A2T); „Poze lipsă” caută la producător, apoi pe A2T.
 // v13.6: camere pe înregistrare la mișcare — alertă „nu înregistrează” după 48 h fără înregistrări (era 24 h).
 // v13.5: POST /public/retragere — retragere din contract / anularea comenzii online, cu confirmare imediată pe e-mail.
 // v13.4: plata cu cardul NETOPIA în magazin: /plata/<comandă> (redirecționare criptată), /netopia/ipn (confirmare), pagina de rezultat.
@@ -47,7 +48,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 13.6;
+const VERSION_NUM    = 13.7;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1707,7 +1708,11 @@ function worksOnDone(u, w) {
    POST /ops/purchase/parse (fișierul: PDF A2T, XML e-Factura sau ZIP din SPV) → produsele citite + ce există deja în stoc / echipamente + datele de pe a2t.ro
    POST /ops/purchase/apply { token, lines:[…] } → adaugă în stoc, creează echipamentele noi (nevizibile pe site), păstrează factura. Istoric: ops.json → purchases */
 const PURCH_TMP = path.join(os.tmpdir(), 'yca-purchase');
-const PHOTO_BRANDS = ['Safer', 'Dahua'];   // pozele de pe A2T se folosesc doar la mărcile acestea (regula stabilită cu proprietarul)
+const PHOTO_BRANDS = ['Safer', 'Dahua'];   // inițial pozele de pe A2T se foloseau doar la mărcile acestea
+// 05.12.2026: proprietarul are acordul A2T (Atu Tech) pentru pozele lor → se pot folosi la toate mărcile.
+// La Hikvision / HiLook se încearcă întâi poza producătorului, apoi cea de pe A2T.
+const A2T_PHOTOS_ALL = true;
+const a2tPhotoOk = brand => A2T_PHOTOS_ALL || PHOTO_BRANDS.includes(brand);
 const BRANDS = ['HiLook', 'Hikvision', 'Dahua', 'Imou', 'Ezviz', 'Safer', 'Tiandy', 'TP-Link', 'Mercusys', 'Ubiquiti', 'Tenda', 'Uniview', 'Reolink', 'Ajax', 'Satel', 'Paradox', 'DSC', 'Teknim', 'Unipos', 'Fireclass', 'Optex', 'ZKTeco',
   'Western Digital', 'WD', 'Seagate', 'Toshiba', 'Kingston', 'Eaton', 'APC', 'Mustek', 'Kassinakis', 'Gewiss', 'Schrack', 'Elan', 'Mekas', 'Braun', 'Gembird', 'Logilink', 'Milwaukee', 'Nice', 'Came', 'BFT', 'Motorline'];
 const numRo = s => { s = String(s || '').trim(); if (/,\d{1,2}$/.test(s) && !/\.\d{1,3}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
@@ -1962,7 +1967,7 @@ function a2tFind(o) {
           const name = String(s.name || '').replace(/\s+/g, ' ').trim(); const brand = guessBrand(name); const g = guessCats(name, (s.category || []).map(c => c && c.name).filter(Boolean));
           return { sku: s.sku, model: String(s.sku).replace(/\((\d+(\.\d+)?\s*mm)\)$/i, '').trim(), name: name.slice(0, 200), title: name.split(',').slice(0, 2).join(',').trim().slice(0, 160),
             brand, cat: guessMainCat({ name, model: s.sku, cat: g.cat }), price: Math.round(+(s.final_price || s.price) * 100) / 100, inst: a2tInst(s, +(s.final_price || s.price)), qty: s.stock ? +s.stock.qty || 0 : 0, inStock: !!(s.stock && s.stock.is_in_stock && s.stock.qty > 0),
-            image: s.image && s.image !== 'no_selection' ? String(s.image) : '', photoOk: !!(s.image && PHOTO_BRANDS.includes(brand)), specs: htmlList(s.short_description).slice(0, 14), url: s.url_path ? 'https://www.a2t.ro/' + s.url_path : '' };
+            image: s.image && s.image !== 'no_selection' ? String(s.image) : '', photoOk: !!(s.image && a2tPhotoOk(brand)), specs: htmlList(s.short_description).slice(0, 14), url: s.url_path ? 'https://www.a2t.ro/' + s.url_path : '' };
         })); });
     });
     rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve([])); rq.write(body); rq.end();
@@ -2037,6 +2042,14 @@ async function mfrPhoto(c, dir) {   // pune poza producătorului la un echipamen
   const f = { id: newId(), ext: r.ext, name: String(c.model || 'poza').replace(/[^\w.-]+/g, '-') + '.' + r.ext, size: r.img.length, uploadedAt: Date.now() };
   fs.writeFileSync(path.join(dir, f.id + '.' + r.ext), r.img, { mode: 0o600 }); c.files = [f].concat(c.files || []); c.updatedAt = Date.now(); return true;
 }
+async function a2tPhotoTo(c, imgPath, dir) {   // pune poza de pe A2T la un echipament fără poză; întoarce true dacă a reușit
+  if ((c.files || []).some(f => ['jpg', 'png', 'webp'].includes(f.ext)) || !imgPath) return false;
+  const img = await a2tImage(imgPath); const ik = img ? fileKind(img, 'poza.jpg') : '';
+  if (!img || !['jpg', 'png', 'webp'].includes(ik)) return false;
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const f = { id: newId(), ext: ik, name: String(c.model || 'poza').replace(/[^\w.-]+/g, '-') + '.' + ik, size: img.length, uploadedAt: Date.now(), src: 'a2t' };
+  fs.writeFileSync(path.join(dir, f.id + '.' + ik), img, { mode: 0o600 }); c.files = [f].concat(c.files || []); c.updatedAt = Date.now(); return true;
+}
 const normSku = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 async function handlePurchase(req, res, pathname) {
   const ctx = requireUser(req, res, 'works'); if (!ctx) return;
@@ -2060,7 +2073,7 @@ async function handlePurchase(req, res, pathname) {
       const brand = guessBrand(nm);
       return { ...l, name: nm, stockId: st ? st.id : '', stockName: st ? st.name : '', stockQty: st ? st.qty : 0, catalogId: ct ? ct.id : '',
         stockCat: st ? st.cat : g.stock, catalogCat: g.cat, brand, specs: p ? htmlList(p.short_description).join('\n') : '', a2tUrl: p ? 'https://www.a2t.ro/' + p.url_path : '',
-        image: p && p.image ? p.image : '', photoOk: !!(p && p.image && PHOTO_BRANDS.includes(brand)), add: true, toCatalog: !ct && !!p && !['cablu'].includes(g.stock) };
+        image: p && p.image ? p.image : '', photoOk: !!(p && p.image && a2tPhotoOk(brand)), add: true, toCatalog: !ct && !!p && !['cablu'].includes(g.stock) };
     });
     const dup = u.purchases.find(x => x.supplier === inv.supplier && x.no && x.no === inv.no && (x.serie || '') === (inv.serie || ''));
     fs.mkdirSync(PURCH_TMP, { recursive: true, mode: 0o700 });
@@ -2096,7 +2109,7 @@ async function handlePurchase(req, res, pathname) {
         const order = u.catalog.reduce((m, c) => Math.max(m, c.order || 0), 0) + 1;
         const c = cleanOp('catalog', { name: name.split(',').slice(0, 2).join(',').trim().slice(0, 160), brand: str(l.brand, 60), model: sku, cat: l.catalogCat, specs: str(l.specs, 3000), visible: false, order }, null);
         u.catalog.push(c); cats++;
-        if (l.image && PHOTO_BRANDS.includes(str(l.brand, 60))) {
+        if (l.image && a2tPhotoOk(str(l.brand, 60))) {
           const img = await a2tImage(str(l.image, 300));
           const ik = img ? fileKind(img, 'poza.jpg') : '';
           if (img && ['jpg', 'png', 'webp'].includes(ik)) {
@@ -2161,23 +2174,22 @@ async function handleOps(req, res, pathname) {
       const c = cleanOp('catalog', { name: x.title, brand: x.brand, model: x.model, sku: x.sku, cat: mc, sub: guessSub({ name: x.name, model: x.model, sku: x.sku, cat: mc, specs: x.specs.join(' ') }), specs: x.specs.join('\n'), visible: false, sell: true, order: ++order }, null);
       c.a2t = { at: Date.now(), site: x.price, inst: x.inst, inStock: x.inStock, name: x.name };
       u.catalog.push(c); added++;
-      if (x.image && PHOTO_BRANDS.includes(x.brand)) {
-        const img = await a2tImage(x.image); const ik = img ? fileKind(img, 'poza.jpg') : '';
-        if (img && ['jpg', 'png', 'webp'].includes(ik)) {
-          const cdir = path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id); fs.mkdirSync(cdir, { recursive: true, mode: 0o700 });
-          const f = { id: newId(), ext: ik, name: (x.model || 'poza') + '.' + ik, size: img.length, uploadedAt: Date.now() };
-          fs.writeFileSync(path.join(cdir, f.id + '.' + ik), img, { mode: 0o600 }); c.files = [f]; photos++;
-        }
-      }
-      try { if (await mfrPhoto(c, path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id))) photos++; } catch {}
+      const cdir0 = path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id);
+      try { if (await mfrPhoto(c, cdir0)) photos++; } catch {}
+      if (!(c.files || []).length && x.image && a2tPhotoOk(x.brand) && await a2tPhotoTo(c, x.image, cdir0)) photos++;
     }
     saveOps(all); return sendJson(res, 200, { ...view(), ...shopView(), added, photos, skipped });
   }
   if (coll === 'photo-find' && req.method === 'POST') {   // caută pozele producătorului pentru echipamentele fără poză (Hikvision / HiLook)
     const b = await readJson(req) || {}; const only = Array.isArray(b.ids) ? b.ids.map(String) : null;
-    const L = u.catalog.filter(c => (!only || only.includes(c.id)) && MFR_PHOTO_BRANDS.includes(c.brand) && !(c.files || []).some(f => ['jpg', 'png', 'webp'].includes(f.ext))).slice(0, 40);
+    const L = u.catalog.filter(c => (!only || only.includes(c.id)) && (MFR_PHOTO_BRANDS.includes(c.brand) || a2tPhotoOk(c.brand)) && !(c.files || []).some(f => ['jpg', 'png', 'webp'].includes(f.ext))).slice(0, 40);
     let found = 0; const miss = [];
-    for (const c of L) { let ok = false; try { ok = await mfrPhoto(c, path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id)); } catch {} if (ok) found++; else miss.push(c.model || c.name); }
+    const a2t = L.length ? await a2tBySku([...new Set(L.flatMap(c => [c.sku, c.model]).filter(Boolean).map(x => String(x).trim()))]) : {};
+    for (const c of L) { let ok = false; const dir = path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id);
+      try { ok = await mfrPhoto(c, dir); } catch {}
+      if (!ok && a2tPhotoOk(c.brand)) { const p = a2t[String(c.sku || '').trim().toUpperCase()] || a2t[String(c.model || '').trim().toUpperCase()]; const im = p && p.image && p.image !== 'no_selection' ? String(p.image) : '';
+        try { ok = await a2tPhotoTo(c, im, dir); } catch {} }
+      if (ok) found++; else miss.push(c.model || c.name); }
     if (found) saveOps(all);
     return sendJson(res, 200, { ...view(), tried: L.length, found, miss });
   }
