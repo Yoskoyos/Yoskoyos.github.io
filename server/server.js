@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.2: galeria A2T fără coperțile filmelor (YouTube) ale furnizorului; curățare automată o dată la pornire + POST /ops/photo-gallery {clean:true}.
 // v14.1: comenzi — AWB și curier, e-mail automat către client la confirmare / expediere / livrare / anulare.
 // v14.0: descriere și conținutul pachetului la echipamente (desc, pack) → fila „Descriere” pe site.
 // v13.9: mai multe poze pe produs (galeria A2T, maxim 6): POST /ops/photo-gallery; catalogul public dă photos[]; la import se iau automat.
@@ -52,7 +53,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.1;
+const VERSION_NUM    = 14.2;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1890,6 +1891,7 @@ async function shopTick(db) {
   { const all = loadOps(); let ch = false; for (const usr of (db.users || []).filter(x => x.role === 'admin')) if (all[usr.username] && shopRecord(all[usr.username])) ch = true; if (ch) saveOps(all); }
   for (const usr of (db.users || []).filter(x => x.role === 'admin')) {
     const all = loadOps(); const u = all[usr.username]; if (!u || !(u.catalog || []).some(x => x.sell)) continue;
+    if (!u.vidClean) { try { const r = await a2tVideoClean(u, usr.username); const cur = loadOps(); const cu = cur[usr.username]; if (cu) { for (const x of cu.catalog || []) { const y = u.catalog.find(z => z.id === x.id); if (y) x.files = y.files; } cu.vidClean = 1; saveOps(cur); } console.log(`[magazin] ${r.removed} coperți de filme scoase de la ${r.items} produse`); } catch (e) { console.error('[magazin] curățare filme', e.message); } continue; }
     if (Date.now() - ((u.shopCfg || {}).syncAt || 0) < 864e5 - 600e3) continue;
     const r = await shopSync(u); if (r.err) { u.shopCfg.syncAt = Date.now() - 864e5 + 3 * 3600e3; }   // reîncearcă peste ~3 ore
     const cur = loadOps(); const cu = cur[usr.username] = cur[usr.username] || {};
@@ -2082,6 +2084,8 @@ async function a2tPhotoTo(c, imgPath, dir) {   // pune poza de pe A2T la un echi
   fs.writeFileSync(path.join(dir, f.id + '.' + ik), img, { mode: 0o600 }); c.files = [f].concat(c.files || []); c.updatedAt = Date.now(); return true;
 }
 // galeria de poze a unui produs de pe A2T (media_gallery) → { SKU: ['/a/b.jpg', …] }
+// pozele care sunt de fapt filme (coperta unui video YouTube al furnizorului) nu se folosesc
+const a2tIsVideo = g => !!(g && (g.vid || g.video || g.video_url || (g.typ && g.typ !== 'image') || /youtu|vimeo|video|film/i.test(String(g.lab || '') + ' ' + String(g.image || '') + ' ' + JSON.stringify(g.vid || ''))));
 function a2tGallery(skus) {
   return new Promise(resolve => {
     const body = JSON.stringify({ query: { bool: { filter: [{ terms: { sku: skus } }] } } });
@@ -2089,14 +2093,27 @@ function a2tGallery(skus) {
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'Mozilla/5.0 (compatible; YCA/1.0)', Accept: 'application/json' } }, r => {
       const ch = []; r.on('data', d => ch.push(d));
       r.on('end', () => { const out = {}; try { for (const h of (JSON.parse(Buffer.concat(ch).toString('utf8')).hits || {}).hits || []) { const x = h._source || {};
-        const L = (Array.isArray(x.media_gallery) ? x.media_gallery : []).filter(g => g && g.image && (!g.typ || g.typ === 'image')).sort((a, b) => (+a.pos || 0) - (+b.pos || 0)).map(g => String(g.image));
-        if (x.image && x.image !== 'no_selection' && !L.includes(String(x.image))) L.unshift(String(x.image));
-        out[String(x.sku).toUpperCase()] = [...new Set(L)]; } } catch {} resolve(out); });
+        const G = (Array.isArray(x.media_gallery) ? x.media_gallery : []).filter(g => g && g.image);
+        const V = G.filter(a2tIsVideo).map(g => String(g.image)), K = String(x.sku).toUpperCase();
+        const L = G.filter(g => !a2tIsVideo(g)).sort((a, b) => (+a.pos || 0) - (+b.pos || 0)).map(g => String(g.image));
+        if (x.image && x.image !== 'no_selection' && !L.includes(String(x.image)) && !V.includes(String(x.image))) L.unshift(String(x.image));
+        out[K] = [...new Set(L)]; if (V.length) { out.__vids = out.__vids || {}; out.__vids[K] = V; } } } catch {} resolve(out); });
     });
     rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve({})); rq.write(body); rq.end();
   });
 }
 const PHOTO_MAX = 6;
+async function a2tVideoClean(u, uname) {   // scoate de la echipamente pozele luate din galeria A2T care sunt coperți de filme
+  const L = (u.catalog || []).filter(c => (c.files || []).some(f => f.a2tPath) && (c.sku || c.model)); let removed = 0, items = 0;
+  for (let i = 0; i < L.length; i += 80) {
+    const part = L.slice(i, i + 80); const g = await a2tGallery([...new Set(part.flatMap(c => [c.sku, c.model]).filter(Boolean).map(x => String(x).trim()))]); const V = g.__vids || {};
+    for (const c of part) { const vids = V[String(c.sku || '').trim().toUpperCase()] || V[String(c.model || '').trim().toUpperCase()]; if (!vids) continue;
+      const bad = (c.files || []).filter(f => f.a2tPath && vids.includes(f.a2tPath)); if (!bad.length) continue;
+      for (const f of bad) { try { fs.unlinkSync(path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id, f.id + '.' + f.ext)); } catch {} }
+      c.files = c.files.filter(f => !bad.includes(f)); c.updatedAt = Date.now(); removed += bad.length; items++; }
+  }
+  return { removed, items };
+}
 async function a2tGalleryTo(c, paths, dir) {   // adaugă la echipament pozele din galeria A2T care lipsesc (fără dubluri); întoarce câte a adăugat
   const have = (c.files || []).filter(f => ['jpg', 'png', 'webp'].includes(f.ext)); if (have.length >= PHOTO_MAX || !paths || !paths.length) return 0;
   const sums = new Set(have.map(f => f.sha).filter(Boolean));
@@ -2244,7 +2261,8 @@ async function handleOps(req, res, pathname) {
     saveOps(all); return sendJson(res, 200, { ...view(), ...shopView(), added, photos, skipped });
   }
   if (coll === 'photo-gallery' && req.method === 'POST') {   // mai multe poze din galeria A2T, pentru produsele cu cod A2T (câte 25 o dată; aplicația repetă până termină)
-    const b = await readJson(req) || {}; const only = Array.isArray(b.ids) ? b.ids.map(String) : null;
+    const b = await readJson(req) || {};
+    if (b.clean) { const r = await a2tVideoClean(u, uname); u.vidClean = 1; saveOps(all); return sendJson(res, 200, { ...view(), ...r }); } const only = Array.isArray(b.ids) ? b.ids.map(String) : null;
     const L = u.catalog.filter(c => (!only || only.includes(c.id)) && (c.sku || c.model) && (only || !c.galAt) && a2tPhotoOk(c.brand)).slice(0, 25);
     const g = L.length ? await a2tGallery([...new Set(L.flatMap(c => [c.sku, c.model]).filter(Boolean).map(x => String(x).trim()))]) : {};
     let added = 0, items = 0;
