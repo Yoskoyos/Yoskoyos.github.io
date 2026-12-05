@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v13.9: mai multe poze pe produs (galeria A2T, maxim 6): POST /ops/photo-gallery; catalogul public dă photos[]; la import se iau automat.
 // v13.8: categorii noi în Echipamente / magazin: Alarme (kituri, accesorii) și Videointerfoane (kituri, accesorii).
 // v13.7: pozele de pe A2T se pot folosi la toate mărcile (acordul A2T); „Poze lipsă” caută la producător, apoi pe A2T.
 // v13.6: camere pe înregistrare la mișcare — alertă „nu înregistrează” după 48 h fără înregistrări (era 24 h).
@@ -49,7 +50,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 13.8;
+const VERSION_NUM    = 13.9;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -2055,6 +2056,37 @@ async function a2tPhotoTo(c, imgPath, dir) {   // pune poza de pe A2T la un echi
   const f = { id: newId(), ext: ik, name: String(c.model || 'poza').replace(/[^\w.-]+/g, '-') + '.' + ik, size: img.length, uploadedAt: Date.now(), src: 'a2t' };
   fs.writeFileSync(path.join(dir, f.id + '.' + ik), img, { mode: 0o600 }); c.files = [f].concat(c.files || []); c.updatedAt = Date.now(); return true;
 }
+// galeria de poze a unui produs de pe A2T (media_gallery) → { SKU: ['/a/b.jpg', …] }
+function a2tGallery(skus) {
+  return new Promise(resolve => {
+    const body = JSON.stringify({ query: { bool: { filter: [{ terms: { sku: skus } }] } } });
+    const rq = https.request({ host: 'www.a2t.ro', path: `/api/catalog/vue_storefront_catalog_1/product/_search?size=${Math.min(100, skus.length + 5)}&_source_include=sku,image,media_gallery`, method: 'POST', timeout: 20000,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'Mozilla/5.0 (compatible; YCA/1.0)', Accept: 'application/json' } }, r => {
+      const ch = []; r.on('data', d => ch.push(d));
+      r.on('end', () => { const out = {}; try { for (const h of (JSON.parse(Buffer.concat(ch).toString('utf8')).hits || {}).hits || []) { const x = h._source || {};
+        const L = (Array.isArray(x.media_gallery) ? x.media_gallery : []).filter(g => g && g.image && (!g.typ || g.typ === 'image')).sort((a, b) => (+a.pos || 0) - (+b.pos || 0)).map(g => String(g.image));
+        if (x.image && x.image !== 'no_selection' && !L.includes(String(x.image))) L.unshift(String(x.image));
+        out[String(x.sku).toUpperCase()] = [...new Set(L)]; } } catch {} resolve(out); });
+    });
+    rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve({})); rq.write(body); rq.end();
+  });
+}
+const PHOTO_MAX = 6;
+async function a2tGalleryTo(c, paths, dir) {   // adaugă la echipament pozele din galeria A2T care lipsesc (fără dubluri); întoarce câte a adăugat
+  const have = (c.files || []).filter(f => ['jpg', 'png', 'webp'].includes(f.ext)); if (have.length >= PHOTO_MAX || !paths || !paths.length) return 0;
+  const sums = new Set(have.map(f => f.sha).filter(Boolean));
+  for (const f of have) if (!f.sha) { try { f.sha = crypto.createHash('sha1').update(fs.readFileSync(path.join(dir, f.id + '.' + f.ext))).digest('hex'); sums.add(f.sha); } catch {} }
+  const srcs = new Set(have.map(f => f.a2tPath).filter(Boolean)); let n = 0;
+  for (const p of paths) {
+    if (have.length + n >= PHOTO_MAX) break; if (srcs.has(p)) continue;
+    const img = await a2tImage(p); const ik = img ? fileKind(img, 'poza.jpg') : ''; if (!img || !['jpg', 'png', 'webp'].includes(ik) || img.length < 3000) continue;
+    const sha = crypto.createHash('sha1').update(img).digest('hex'); if (sums.has(sha)) continue; sums.add(sha);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const f = { id: newId(), ext: ik, name: String(c.model || 'poza').replace(/[^\w.-]+/g, '-') + '-' + (have.length + n + 1) + '.' + ik, size: img.length, uploadedAt: Date.now(), src: 'a2t', a2tPath: p, sha };
+    fs.writeFileSync(path.join(dir, f.id + '.' + ik), img, { mode: 0o600 }); c.files = (c.files || []).concat(f); n++;
+  }
+  if (n) c.updatedAt = Date.now(); return n;
+}
 const normSku = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 async function handlePurchase(req, res, pathname) {
   const ctx = requireUser(req, res, 'works'); if (!ctx) return;
@@ -2139,8 +2171,8 @@ async function handlePurchase(req, res, pathname) {
   return sendJson(res, 405, { error: 'Operație necunoscută' });
 }
 async function handleOps(req, res, pathname) {
-  const coll0 = (/^\/ops\/(works|stock|gdpr|catalog|offers|offer-cfg|a2t-stock|shop-cfg|orders|a2t-find|a2t-import|photo-find)/.exec(pathname) || [])[1];
-  const ctx = requireUser(req, res, coll0 ? ({ works: 'works', stock: 'works', gdpr: 'clients', catalog: 'catalog', offers: 'quotes', 'offer-cfg': 'quotes', 'a2t-stock': 'quotes', 'shop-cfg': 'catalog', orders: 'catalog', 'a2t-find': 'catalog', 'a2t-import': 'catalog', 'photo-find': 'catalog' })[coll0] : null); if (!ctx) return;
+  const coll0 = (/^\/ops\/(works|stock|gdpr|catalog|offers|offer-cfg|a2t-stock|shop-cfg|orders|a2t-find|a2t-import|photo-find|photo-gallery)/.exec(pathname) || [])[1];
+  const ctx = requireUser(req, res, coll0 ? ({ works: 'works', stock: 'works', gdpr: 'clients', catalog: 'catalog', offers: 'quotes', 'offer-cfg': 'quotes', 'a2t-stock': 'quotes', 'shop-cfg': 'catalog', orders: 'catalog', 'a2t-find': 'catalog', 'a2t-import': 'catalog', 'photo-find': 'catalog', 'photo-gallery': 'catalog' })[coll0] : null); if (!ctx) return;
   if (!coll0 && ctx.user.role === 'client') return sendJson(res, 403, { error: 'Nu ai acces la această secțiune' });
   const uname = ctx.uname;
   const all = loadOps(); const u = all[uname] = all[uname] || {}; for (const c of OPS_COLLS) if (!Array.isArray(u[c])) u[c] = [];
@@ -2182,8 +2214,21 @@ async function handleOps(req, res, pathname) {
       const cdir0 = path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id);
       try { if (await mfrPhoto(c, cdir0)) photos++; } catch {}
       if (!(c.files || []).length && x.image && a2tPhotoOk(x.brand) && await a2tPhotoTo(c, x.image, cdir0)) photos++;
+      try { const gg = await a2tGallery([x.sku]); const gp = gg[String(x.sku).toUpperCase()]; if (gp) await a2tGalleryTo(c, gp, cdir0); c.galAt = Date.now(); } catch {}
     }
     saveOps(all); return sendJson(res, 200, { ...view(), ...shopView(), added, photos, skipped });
+  }
+  if (coll === 'photo-gallery' && req.method === 'POST') {   // mai multe poze din galeria A2T, pentru produsele cu cod A2T (câte 25 o dată; aplicația repetă până termină)
+    const b = await readJson(req) || {}; const only = Array.isArray(b.ids) ? b.ids.map(String) : null;
+    const L = u.catalog.filter(c => (!only || only.includes(c.id)) && (c.sku || c.model) && (only || !c.galAt) && a2tPhotoOk(c.brand)).slice(0, 25);
+    const g = L.length ? await a2tGallery([...new Set(L.flatMap(c => [c.sku, c.model]).filter(Boolean).map(x => String(x).trim()))]) : {};
+    let added = 0, items = 0;
+    for (const c of L) { const p = g[String(c.sku || '').trim().toUpperCase()] || g[String(c.model || '').trim().toUpperCase()];
+      if (p) { let k = 0; try { k = await a2tGalleryTo(c, p, path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', c.id)); } catch {} added += k; if (k) items++; }
+      c.galAt = Date.now(); }
+    saveOps(all);
+    const left = only ? 0 : u.catalog.filter(c => (c.sku || c.model) && !c.galAt && a2tPhotoOk(c.brand)).length;
+    return sendJson(res, 200, { ...view(), done: L.length, items, added, left });
   }
   if (coll === 'photo-find' && req.method === 'POST') {   // caută pozele producătorului pentru echipamentele fără poză (Hikvision / HiLook)
     const b = await readJson(req) || {}; const only = Array.isArray(b.ids) ? b.ids.map(String) : null;
@@ -4480,7 +4525,9 @@ function catalogPublic(req, res, pathname) {
   const m = /^\/public\/catalog\/([\w-]+)\/(photo|fisa)$/.exec(pathname);
   if (m) {
     const it = items.find(x => x.id === m[1]);
-    const f = it && (it.files || []).find(x => m[2] === 'fisa' ? x.ext === 'pdf' : ['jpg', 'png', 'webp'].includes(x.ext));
+    const wantV = String(url.parse(req.url, true).query.v || '');
+    const imgs = it ? (it.files || []).filter(x => ['jpg', 'png', 'webp'].includes(x.ext)) : [];
+    const f = it && (m[2] === 'fisa' ? (it.files || []).find(x => x.ext === 'pdf') : (imgs.find(x => x.id === wantV) || imgs[0]));
     if (!f) { res.writeHead(404, PUB_CORS); return res.end(); }
     let data; try { data = fs.readFileSync(path.join(OPS_DIR, uname.replace(/[^\w.-]/g, '_'), 'catalog', it.id, f.id + '.' + f.ext)); } catch { res.writeHead(404, PUB_CORS); return res.end(); }
     const nm = ('Fisa tehnica ' + (it.model || it.name)).replace(/[^\w .-]+/g, '_').trim() + '.pdf';
@@ -4493,7 +4540,7 @@ function catalogPublic(req, res, pathname) {
     const price = cfg.on && x.sell ? shopPrice(x, cfg) : 0, ref = price ? shopRef(x, cfg) : 0;
     return { id: x.id, name: x.name, brand: x.brand, model: x.model, cat: x.cat, sub: x.sub || guessSub(x), tagline: x.tagline, ...(price ? { price, avail: shopAvail(x, u), sku: x.sku || x.model } : {}),
       ...(ref ? { oldPrice: ref, disc: Math.round((ref - price) / ref * 100), discUntil: x.discUntil || '' } : {}),
-      specs: String(x.specs || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 20), photo: f ? `${base}/public/catalog/${x.id}/photo?v=${f.id}` : '', datasheet: pdf ? `${base}/public/catalog/${x.id}/fisa?v=${pdf.id}` : '' }; });
+      specs: String(x.specs || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 20), photo: f ? `${base}/public/catalog/${x.id}/photo?v=${f.id}` : '', photos: (x.files || []).filter(y => ['jpg', 'png', 'webp'].includes(y.ext)).slice(0, 8).map(y => `${base}/public/catalog/${x.id}/photo?v=${y.id}`), datasheet: pdf ? `${base}/public/catalog/${x.id}/fisa?v=${pdf.id}` : '' }; });
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', ...PUB_CORS });
   res.end(JSON.stringify({ items: out, shop: cfg.on ? { on: true, ship: +cfg.ship || 0, freeOver: +cfg.freeOver || 0, codFee: +cfg.codFee || 0, pickup: false, cod: !!cfg.cod, op: !!cfg.op, card: !!(cfg.card && npReady()), note: cfg.note || '' } : { on: false } }));
 }

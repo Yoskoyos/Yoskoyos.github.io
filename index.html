@@ -1963,6 +1963,7 @@ html,body{overflow-x:hidden}
           <div class="section-action" id="ct-inv-btn" style="margin-left:auto" title="Încarcă factura de la furnizor: produsele intră în stoc și, dacă sunt noi, aici"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Factură furnizor</div>
           <div class="section-action" id="ct-a2t-btn" title="Caută produse pe A2T și adaugă-le aici, cu caracteristici, preț și stoc"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Din A2T</div>
           <div class="section-action" id="ct-photo-btn" title="Caută pozele produselor care nu au poză: întâi la producător (Hikvision, HiLook), apoi pe A2T">Poze lipsă</div>
+          <div class="section-action" id="ct-gal-btn" title="Adaugă la produse și celelalte poze din galeria A2T (maxim 6 pe produs)">Mai multe poze</div>
           <div class="section-action" id="ct-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Echipament nou</div>
         </div>
         <div class="cm-hint" style="margin-bottom:12px">Ce bifezi „Pe site” apare pe pagina <a href="https://supraveghere24h.ro/echipamente.html" target="_blank" rel="noopener">supraveghere24h.ro/echipamente</a>, în ordinea de aici, cu poză și caracteristici. Ce bifezi și „Se vinde pe site” apare cu preț și buton „Adaugă în coș” (când magazinul e pornit, din Comenzi → Setări magazin). Cantitățile din stoc și costurile nu apar pe site.</div>
@@ -7546,6 +7547,13 @@ qs('#ct-photo-btn').addEventListener('click', async () => {
     toast(r.tried ? `${r.found} din ${r.tried} poze găsite (producător / A2T)${r.miss.length ? ' · fără poză: ' + r.miss.slice(0, 6).join(', ') + (r.miss.length > 6 ? '…' : '') : ''}` : 'Toate produsele au deja poză', r.found ? 'ok' : 'warn'); }
   catch (e) { toast(/404|inexistent|Not found/i.test(e.message) ? 'Actualizează serverul la versiunea 12.0 ca să meargă căutarea pozelor' : e.message, 'err'); }
   finally { delete bt.dataset.busy; bt.textContent = 'Poze lipsă'; }
+});
+qs('#ct-gal-btn').addEventListener('click', async () => {
+  const bt = qs('#ct-gal-btn'); if (bt.dataset.busy) return; bt.dataset.busy = '1'; let added = 0, items = 0, guard = 0;
+  try { for (;;) { bt.textContent = 'Se iau pozele…' + (added ? ' ' + added : ''); const r = await clApi('/ops/photo-gallery', jsonOpt('POST', {})); opsApply(r); added += r.added || 0; items += r.items || 0; if (!r.left || !r.done || ++guard > 20) break; }
+    renderCatalog(); toast(added ? `${added} poze noi la ${items} produse` : 'Produsele au deja toate pozele de pe A2T', added ? 'ok' : 'warn'); }
+  catch (e) { toast(/404|inexistent|Not found/i.test(e.message) ? 'Actualizează serverul la versiunea 13.9 ca să meargă' : e.message, 'err'); }
+  finally { delete bt.dataset.busy; bt.textContent = 'Mai multe poze'; }
 });
 qs('#sm-sync').addEventListener('click', async () => {
   const bt = qs('#sm-sync'); bt.disabled = true; bt.textContent = 'Se citesc prețurile de pe A2T…';
