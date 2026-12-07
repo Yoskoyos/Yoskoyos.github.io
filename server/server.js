@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.3: sincronizarea prețurilor A2T pe bucăți de câte 60 de coduri (peste 100 de produse, restul ieșeau „negăsite” și fără preț).
 // v14.2: galeria A2T fără coperțile filmelor (YouTube) ale furnizorului; curățare automată o dată la pornire + POST /ops/photo-gallery {clean:true}.
 // v14.1: comenzi — AWB și curier, e-mail automat către client la confirmare / expediere / livrare / anulare.
 // v14.0: descriere și conținutul pachetului la echipamente (desc, pack) → fila „Descriere” pe site.
@@ -53,7 +54,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.2;
+const VERSION_NUM    = 14.3;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1870,16 +1871,26 @@ function shopAvail(x, u) {
 async function shopSync(u, only) {
   const L = (u.catalog || []).filter(x => x.sell && (x.sku || x.model) && (!only || only.includes(x.id)));
   if (!L.length) return { ok: 0, missing: 0 };
-  const got = await a2tBySku([...new Set(L.map(x => String(x.sku || x.model).trim()))]);
-  if (!Object.keys(got).length) return { ok: 0, missing: L.length, err: 'A2T nu a răspuns' };
-  let ok = 0, missing = 0;
+  // v14.3: A2T întoarce cel mult 100 de rezultate pe cerere → întrebăm pe bucăți de câte 60 de coduri;
+  // dacă o bucată nu răspunde, produsele ei își păstrează prețul vechi (nu le mai marcăm „negăsite”)
+  const codes = [...new Set(L.map(x => String(x.sku || x.model).trim()))], got = {}, failed = new Set();
+  for (let i = 0; i < codes.length; i += 60) {
+    const part = codes.slice(i, i + 60); let r = await a2tBySku(part);
+    if (!Object.keys(r).length) r = await a2tBySku(part);   // o a doua încercare
+    if (!Object.keys(r).length) { part.forEach(c => failed.add(c.toUpperCase())); continue; }
+    Object.assign(got, r);
+  }
+  if (!Object.keys(got).length) return { ok: 0, missing: 0, err: 'A2T nu a răspuns' };
+  let ok = 0, missing = 0, kept = 0;
   for (const x of L) {
-    const s = got[String(x.sku || x.model).trim().toUpperCase()]; const site = s ? +(s.final_price || s.price) || 0 : 0;
+    const k = String(x.sku || x.model).trim().toUpperCase();
+    if (failed.has(k)) { kept++; continue; }
+    const s = got[k]; const site = s ? +(s.final_price || s.price) || 0 : 0;
     if (!site) { x.a2t = { at: Date.now(), missing: true }; missing++; continue; }
     x.a2t = { at: Date.now(), site: Math.round(site * 100) / 100, inst: a2tInst(s, site), inStock: !!(s.stock && s.stock.is_in_stock && s.stock.qty > 0), name: String(s.name || '').slice(0, 160) }; ok++;
   }
   u.shopCfg = { ...(u.shopCfg || {}), syncAt: Date.now() };
-  return { ok, missing };
+  return { ok, missing, ...(kept ? { kept } : {}) };
 }
 function catalogMigrate(u) {   // v11.8: împarte pe subcategorii produsele existente (o singură dată)
   if (!u || u.catV >= 2 || !Array.isArray(u.catalog)) return false;
