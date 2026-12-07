@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.4: /finance (GET/PUT/DELETE, doar admin) — tranzacțiile importate din extrasele bancare, în finance.json (doar pe server).
 // v14.3: sincronizarea prețurilor A2T pe bucăți de câte 60 de coduri (peste 100 de produse, restul ieșeau „negăsite” și fără preț).
 // v14.2: galeria A2T fără coperțile filmelor (YouTube) ale furnizorului; curățare automată o dată la pornire + POST /ops/photo-gallery {clean:true}.
 // v14.1: comenzi — AWB și curier, e-mail automat către client la confirmare / expediere / livrare / anulare.
@@ -54,7 +55,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.3;
+const VERSION_NUM    = 14.4;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -2592,6 +2593,25 @@ function reviewsPublic(req, res) {
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=900', ...PUB_CORS });
   res.end(JSON.stringify(out));
 }
+/* ═════════════ Finanțe: tranzacțiile din extrasele bancare (doar administratorul; fișier doar pe server) ═════════════ */
+// finance.json: { tx:[{k,d,a,t,n,c,det,bal,cui,acct}], cats:{k:cat}, files:[{name,at,n}], at }  — extrasele se citesc în aplicație, aici doar se păstrează
+const FIN_FILE = path.join(BASE_DIR, 'finance.json');
+function loadFin() { try { return JSON.parse(fs.readFileSync(FIN_FILE, 'utf8')); } catch { return { tx: [], cats: {}, files: [], at: 0 }; } }
+function saveFin(x) { const t = FIN_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(x), { mode: 0o600 }); fs.renameSync(t, FIN_FILE); }
+async function handleFinance(req, res) {
+  const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
+  if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
+  if (req.method === 'GET') return sendJson(res, 200, loadFin());
+  if (req.method === 'DELETE') { try { fs.unlinkSync(FIN_FILE); } catch {} return sendJson(res, 200, loadFin()); }
+  if (req.method !== 'PUT') return sendJson(res, 405, { error: 'Metodă nepermisă' });
+  let b; try { b = JSON.parse((await readRaw(req, 8 * 1024 * 1024)).toString('utf8') || '{}'); } catch { return sendJson(res, 400, { error: 'Date invalide' }); }
+  const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const tx = (Array.isArray(b.tx) ? b.tx : []).slice(0, 50000).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d) && isFinite(+x.a)).map(x => ({
+    k: s(x.k, 120), d: x.d, a: Math.round(+x.a * 100) / 100, t: s(x.t, 60), n: s(x.n, 160), c: s(x.c, 3), det: s(x.det, 400), bal: isFinite(+x.bal) ? +x.bal : null, cui: s(x.cui, 20), acct: s(x.acct, 40) }));
+  const cats = {}; if (b.cats && typeof b.cats === 'object') for (const [k, v] of Object.entries(b.cats).slice(0, 50000)) if (/^[a-z_]{2,12}$/.test(String(v))) cats[s(k, 120)] = String(v);
+  const files = (Array.isArray(b.files) ? b.files : []).slice(-100).map(f => ({ name: s(f && f.name, 120), at: +(f && f.at) || 0, n: +(f && f.n) || 0 }));
+  const out = { tx, cats, files, at: Date.now() }; saveFin(out); return sendJson(res, 200, out);
+}
 async function handleReviewsConfig(req, res) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
   if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul poate seta recenziile Google' });
@@ -5070,6 +5090,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/public/retragere' && req.method === 'POST') return await handleWithdrawal(req, res);
     if (pathname === '/public/reviews' && req.method === 'GET') return reviewsPublic(req, res);
     if (pathname === '/reviews/config') return await handleReviewsConfig(req, res);
+    if (pathname === '/finance') return await handleFinance(req, res);
     if ((pathname === '/public/catalog' || /^\/public\/catalog\/[\w-]+\/(photo|fisa)$/.test(pathname)) && req.method === 'GET') return catalogPublic(req, res, pathname);
     if (/^\/s\/[a-f0-9]{32}(\/doc|\/sign|\/html)?$/.test(pathname)) return await handleSignPublic(req, res, pathname);
     if (/^\/of\/[a-f0-9]{24}(\.pdf)?$/.test(pathname) && req.method === 'GET') {   // oferta trimisă clientului (link public: pagină sau PDF)
