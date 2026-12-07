@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.5: /finance întoarce și cursul BNR EUR (al zilei + de la închiderea fiecărui an), pentru plafonul de micro.
 // v14.4: /finance (GET/PUT/DELETE, doar admin) — tranzacțiile importate din extrasele bancare, în finance.json (doar pe server).
 // v14.3: sincronizarea prețurilor A2T pe bucăți de câte 60 de coduri (peste 100 de produse, restul ieșeau „negăsite” și fără preț).
 // v14.2: galeria A2T fără coperțile filmelor (YouTube) ale furnizorului; curățare automată o dată la pornire + POST /ops/photo-gallery {clean:true}.
@@ -55,7 +56,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.4;
+const VERSION_NUM    = 14.5;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -2601,7 +2602,8 @@ function saveFin(x) { const t = FIN_FILE + '.tmp'; fs.writeFileSync(t, JSON.stri
 async function handleFinance(req, res) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
   if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
-  if (req.method === 'GET') return sendJson(res, 200, loadFin());
+  if (req.method === 'GET') { const f = loadFin(); const ys = [...new Set((f.tx || []).map(x => +String(x.d).slice(0, 4)))]; const snap = () => ({ day: fxCache.day ? { date: fxCache.day.date, rate: fxCache.day.rate } : null, yearEnd: Object.fromEntries(ys.filter(y => fxCache.years[y]).map(y => [y, fxCache.years[y]])) });
+    try { f.fx = await Promise.race([fxEur(ys).catch(snap), new Promise(r => setTimeout(() => r(snap()), 2500))]); } catch { f.fx = snap(); } return sendJson(res, 200, f); }
   if (req.method === 'DELETE') { try { fs.unlinkSync(FIN_FILE); } catch {} return sendJson(res, 200, loadFin()); }
   if (req.method !== 'PUT') return sendJson(res, 405, { error: 'Metodă nepermisă' });
   let b; try { b = JSON.parse((await readRaw(req, 8 * 1024 * 1024)).toString('utf8') || '{}'); } catch { return sendJson(res, 400, { error: 'Date invalide' }); }
@@ -2611,6 +2613,27 @@ async function handleFinance(req, res) {
   const cats = {}; if (b.cats && typeof b.cats === 'object') for (const [k, v] of Object.entries(b.cats).slice(0, 50000)) if (/^[a-z_]{2,12}$/.test(String(v))) cats[s(k, 120)] = String(v);
   const files = (Array.isArray(b.files) ? b.files : []).slice(-100).map(f => ({ name: s(f && f.name, 120), at: +(f && f.at) || 0, n: +(f && f.n) || 0 }));
   const out = { tx, cats, files, at: Date.now() }; saveFin(out); return sendJson(res, 200, out);
+}
+/* Curs BNR EUR (pentru plafonul de micro în Finanțe): cursul zilei + cursul de la închiderea fiecărui an (ultima zi bancară) */
+const fxCache = { day: null, years: {} };
+function bnrEur(xml) {   // întoarce [{date, rate}] din XML-ul BNR
+  const out = []; const re = /<Cube date="(\d{4}-\d{2}-\d{2})">([\s\S]*?)<\/Cube>/g; let m;
+  while ((m = re.exec(xml))) { const r = m[2].match(/<Rate currency="EUR"(?: multiplier="(\d+)")?>([\d.]+)<\/Rate>/); if (r) out.push({ date: m[1], rate: +r[2] / (+r[1] || 1) }); }
+  return out;
+}
+async function fxEur(years) {
+  const now = Date.now();
+  if (!fxCache.day || now - fxCache.day.at > 4 * 3600e3) {
+    const b = await webGet('https://www.bnr.ro/nbrfxrates.xml', 2e6); const L = b ? bnrEur(b.toString('utf8')) : [];
+    if (L.length) fxCache.day = { ...L[L.length - 1], at: now };
+  }
+  const cy = new Date().getFullYear(), ye = {};
+  for (const y of years) {
+    if (!(y >= 2015 && y < cy)) continue;
+    if (!fxCache.years[y]) { const b = await webGet('https://www.bnr.ro/files/xml/years/nbrfxrates' + y + '.xml', 8e6); const L = b ? bnrEur(b.toString('utf8')) : []; if (L.length) fxCache.years[y] = L.sort((a, c) => a.date < c.date ? -1 : 1)[L.length - 1]; }
+    if (fxCache.years[y]) ye[y] = fxCache.years[y];
+  }
+  return { day: fxCache.day ? { date: fxCache.day.date, rate: fxCache.day.rate } : null, yearEnd: ye };
 }
 async function handleReviewsConfig(req, res) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
