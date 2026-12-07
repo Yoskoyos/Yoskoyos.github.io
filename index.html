@@ -2227,7 +2227,7 @@ html,body{overflow-x:hidden}
         </div>
       </div>
 
-      <div data-nocli class="settings-section">
+      <div data-nocli class="settings-section" hidden style="display:none">
         <div class="intg-hd"><span class="intg-ic" style="background:#F59E0B"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></span><div class="intg-tt"><b>Sunet</b><small>Semnal sonor la alerte</small></div></div>
         <div class="form-row">
           <div>
@@ -2376,7 +2376,7 @@ html,body{overflow-x:hidden}
         </div>
       </div>
 
-      <div data-adm class="settings-section intg" id="ai-cfg">
+      <div data-adm class="settings-section intg" id="ai-cfg" hidden style="display:none">
         <div class="intg-hd"><span class="intg-ic" style="background:#D97757"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg></span>
           <div class="intg-tt"><b>Claude AI — analiză licitații SEAP</b><small>Anthropic API</small></div><span class="intg-pill" id="ai-pill"><i></i><span>Se verifică…</span></span></div>
         <div class="intg-bd">
@@ -2778,7 +2778,7 @@ html,body{overflow-x:hidden}
       <label class="cm-check" style="margin-top:8px"><input type="checkbox" id="sm-card"> Plata cu cardul online (NETOPIA Payments) <span class="cm-hint" id="sm-card-h" style="display:block;margin:2px 0 0 30px"></span></label>
       <label class="cm-check" style="margin-top:8px;display:none" hidden><input type="checkbox" id="sm-pickup"> Ridicare personală din București (fără transport)</label>
       <div class="fg" style="margin-top:8px"><label for="sm-note">Mesaj scurt pe pagina coșului (opțional)</label><input type="text" id="sm-note" maxlength="300" placeholder="ex. Comenzile plasate până la ora 14 pleacă în aceeași zi"></div>
-      <div class="cm-hint">Plata cu cardul online se adaugă după ce deschizi cont la un procesator de plăți (de ex. Netopia sau Stripe).</div>
+      
     </div>
     <div class="modal-foot">
       <button class="btn" id="shm-cancel" type="button">Anulează</button>
@@ -8415,6 +8415,7 @@ function spAnBtn(it) {
   if (a.status === 'done') return `<button class="sp-btn ai" data-span="view">🔍 Vezi analiza</button>`;
   if (it.status !== 'interest' && it.status !== 'applied') return '';
   if (myRole() !== 'admin') return '';
+  if (seap && seap.ai === false) return '';   // Claude AI scos din Setări → fără buton de analiză
   return `<button class="sp-btn ai" data-span="start">🔍 Analiză eligibilitate${a.status === 'error' ? ' (reîncearcă)' : ''}</button>`;
 }
 function renderSeap() {
