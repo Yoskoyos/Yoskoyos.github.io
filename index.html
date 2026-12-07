@@ -330,6 +330,11 @@ html[data-role="client"] .nvr-web-btn{display:none!important}
 
 /* ── Settings panel ── */
 .settings-section{background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.settings-section>.intg-hd{cursor:pointer;user-select:none}.settings-section>.intg-hd:hover{background:var(--bg-3,var(--bg-2))}
+.sec-chev{margin-left:8px;flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--fg-2,var(--fg));transition:transform .2s}
+.sec-chev svg{width:16px;height:16px}
+.settings-section.s-col>.intg-hd{border-bottom:0}.settings-section.s-col>:not(.intg-hd){display:none!important}
+.settings-section.s-col .sec-chev{transform:rotate(-90deg)}
 .nav-tab.role-hide{display:none!important}
 html[data-ro-nvr] #add-nvr-btn,html[data-ro-nvr] .nvr-menu-btn,html[data-ro-nvr] .order-nvr-open,html[data-ro-nvr] #edit-save,html[data-ro-nvr] #cred-save,
 html[data-ro-clients] #cl-add-btn,html[data-ro-clients] #gd-add-btn,html[data-ro-clients] #cm-save,html[data-ro-clients] #cm-delete,html[data-ro-clients] #gm-save,html[data-ro-clients] #gm-delete,
@@ -9875,6 +9880,20 @@ body:has(.overlay:not(.hidden)) #to-top{display:none}
   b.addEventListener('click', () => {
     const el = box; const smooth = { top: 0, behavior: 'smooth' };
     if (!el || el === document || el === document.documentElement || el === document.body) window.scrollTo(smooth); else el.scrollTo(smooth);
+  });
+})();
+</script>
+<script>
+/* Setări: fiecare secțiune e restrânsă; se deschide / închide apăsând pe titlu */
+(function () {
+  var chev = '<span class="sec-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+  document.querySelectorAll('.settings-section').forEach(function (sec) {
+    var hd = sec.querySelector(':scope>.intg-hd'); if (!hd) return;
+    sec.classList.add('s-col'); hd.insertAdjacentHTML('beforeend', chev);
+    hd.setAttribute('role', 'button'); hd.setAttribute('tabindex', '0'); hd.setAttribute('aria-expanded', 'false');
+    function tog() { var c = sec.classList.toggle('s-col'); hd.setAttribute('aria-expanded', c ? 'false' : 'true'); }
+    hd.addEventListener('click', function (e) { if (e.target.closest('a,button,input,select,textarea')) return; tog(); });
+    hd.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
   });
 })();
 </script>
