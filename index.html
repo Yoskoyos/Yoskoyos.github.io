@@ -417,6 +417,49 @@ html[data-role="staff"] [data-adm],html[data-role="client"] [data-adm],html[data
 .modal-x{width:28px;height:28px;border-radius:50%;background:var(--bg-3);border:1px solid var(--border);color:var(--fg-2);display:grid;place-items:center;cursor:pointer}
 .modal-body{padding:20px;display:flex;flex-direction:column;gap:14px;max-height:70vh;overflow-y:auto}
 .modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px}
+/* Comanda din magazin — fereastră aerisită, animată */
+#shopord-modal:not(.hidden){animation:om-fade .2s ease}
+#shopord-modal:not(.hidden) .om-modal{animation:om-pop .32s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes om-fade{from{opacity:0}to{opacity:1}}
+@keyframes om-pop{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes om-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.om-modal{max-width:600px;border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+.om-modal .modal-hdr{padding:18px 24px}.om-modal .modal-title{font-size:18px;font-weight:800}
+.om-modal .modal-body{padding:18px 24px 24px;gap:14px;max-height:76vh;background:var(--bg)}
+.om-modal .modal-foot{padding:14px 24px}
+.om-modal .modal-foot .btn{border-radius:12px;padding:11px 20px}.om-modal #om-cancel{margin-left:auto}
+.om-anim>*{animation:om-up .38s ease both}
+.om-anim>*:nth-child(2){animation-delay:.04s}.om-anim>*:nth-child(3){animation-delay:.08s}.om-anim>*:nth-child(4){animation-delay:.12s}.om-anim>*:nth-child(5){animation-delay:.16s}.om-anim>*:nth-child(6){animation-delay:.2s}.om-anim>*:nth-child(7){animation-delay:.24s}
+.om-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(245,161,0,.16),rgba(245,161,0,.04));border:1px solid rgba(245,161,0,.3)}
+.om-hero>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.om-hero small{color:var(--fg-3);font-size:12.5px}
+.om-hero>b{font-size:28px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.om-act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.om-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;border-radius:12px;background:var(--bg-1);border:1px solid var(--border);color:var(--fg);font-weight:700;font-size:13.5px;text-decoration:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.om-btn:hover{transform:translateY(-2px);border-color:#F5A100;box-shadow:0 8px 18px -10px rgba(245,161,0,.6)}
+.om-card{background:var(--bg-1);border:1px solid var(--border);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;transition:box-shadow .2s ease}
+.om-card:hover{box-shadow:0 10px 26px -18px rgba(0,0,0,.35)}
+.om-card h4{display:flex;align-items:center;gap:9px;margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--fg-2)}
+.om-card h4 svg{width:18px;height:18px;fill:none;stroke:#F5A100;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.om-card h4 em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg-3);font-size:12px}
+.om-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}.om-w{grid-column:1/-1}
+.om-grid .fg{margin:0}
+.om-kv{display:flex;flex-direction:column;gap:3px;min-width:0}.om-kv>span{font-size:12px;color:var(--fg-3);font-weight:600}.om-kv>b{font-weight:600;font-size:14px;line-height:1.45;word-break:break-word}.om-kv a{color:inherit}
+.om-ln{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--bg-2);transition:transform .15s ease}.om-ln:hover{transform:translateX(3px)}
+.om-ln img,.om-ln>i{width:56px;height:56px;border-radius:10px;background:#fff;object-fit:contain;flex-shrink:0;border:1px solid var(--border)}
+.om-ln>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.om-ln b{font-weight:700;font-size:14px;line-height:1.35}.om-ln small{color:var(--fg-3);font-size:12px}
+.om-ln strong{white-space:nowrap;font-size:15px}
+.om-tot{display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed var(--border)}
+.om-tot .om-kv{flex-direction:row;justify-content:space-between;padding-top:6px}.om-tot .om-kv>span{font-size:13.5px}
+.om-tot .om-big>span{font-weight:800;color:var(--fg);font-size:15px}.om-tot .om-big>b{font-size:19px;font-weight:800}
+.om-chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;cursor:pointer}.om-chk input{margin-top:3px;accent-color:#F5A100}.om-chk small{display:block;color:var(--fg-3);font-size:12px;margin-top:2px}
+.om-tl{list-style:none;margin:0;padding:0 0 0 4px;display:flex;flex-direction:column;gap:8px}
+.om-tl li{position:relative;padding-left:20px;display:flex;justify-content:space-between;gap:10px;font-size:13px}.om-tl li span{color:var(--fg-3)}
+.om-tl li::before{content:"";position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:#F5A100;box-shadow:0 0 0 3px rgba(245,161,0,.18)}
+.om-tl li:not(:last-child)::after{content:"";position:absolute;left:4px;top:16px;bottom:-10px;width:1px;background:var(--border)}
+.om-card textarea{width:100%;box-sizing:border-box;border-radius:12px}
+@media(max-width:560px){.om-grid,.om-act{grid-template-columns:1fr}.om-act{grid-template-columns:repeat(3,1fr)}.om-hero>b{font-size:23px}.om-modal .modal-body{padding:14px 14px 20px}.om-card{padding:14px}}
+@media(prefers-reduced-motion:reduce){#shopord-modal *,#shopord-modal{animation:none!important;transition:none!important}}
+
 .btn.danger{background:var(--err);border-color:var(--err);color:#fff;font-weight:700}
 .btn.danger:hover{background:#dc2626;border-color:#dc2626}
 .cf-modal{max-width:380px}
@@ -2764,7 +2807,7 @@ html,body{overflow-x:hidden}
   </div>
 </div>
 <div class="overlay hidden" id="shopord-modal" role="dialog" aria-modal="true" aria-labelledby="om-title">
-  <div class="modal">
+  <div class="modal om-modal">
     <div class="modal-hdr"><div class="modal-title" id="om-title">Comandă</div><div class="modal-x" id="om-x" role="button" aria-label="Închide">✕</div></div>
     <div class="modal-body" id="om-body"></div>
     <div class="modal-foot">
@@ -7569,22 +7612,28 @@ qs('#sd-site').addEventListener('click', () => window.open('https://supraveghere
 function openOrder(o) {
   omDraft = o; const c = o.c, tel = c.phone.replace(/[^\d+]/g, ''), wa = tel.replace(/^\+/, '').replace(/^0/, '40');
   qs('#om-title').textContent = `Comanda CMD-${o.no}`;
-  const row = (k, v) => v ? `<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)"><span style="color:var(--fg-3);min-width:110px">${k}</span><span style="flex:1">${v}</span></div>` : '';
+  const st = OR_ST[o.status] || ['?', ''], cat = ops.catalog || [];
+  const kv = (k, v, wide) => v ? `<div class="om-kv${wide ? ' om-w' : ''}"><span>${k}</span><b>${v}</b></div>` : '';
+  const payTxt = escapeHtml(OR_PAY[o.pay] || o.pay) + orCard(o) + (o.card && o.card.env === 'sandbox' ? ' <span class="cm-hint">(test)</span>' : '') + (o.card && o.card.msg ? `<br><span class="cm-hint">${escapeHtml(o.card.msg)}${o.card.purchase ? ' · tranzacția ' + escapeHtml(o.card.purchase) : ''}</span>` : '');
+  const cur = [['fan', 'FAN Courier'], ['sameday', 'Sameday'], ['cargus', 'Cargus'], ['dpd', 'DPD'], ['gls', 'GLS'], ['alt', 'Alt curier']];
+  const ic = { box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', truck: '<path d="M1 4h14v12H1zM15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>', flag: '<path d="M4 21V4h12l-2 4 2 4H4"/>', note: '<path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4"/>' };
+  const sec = (i, t, body) => `<section class="om-card"><h4><svg viewBox="0 0 24 24">${ic[i]}</svg>${t}</h4>${body}</section>`;
   qs('#om-body').innerHTML = `
-    <div class="fg"><label for="om-st">Stare</label><select id="om-st">${Object.entries(OR_ST).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${o.delivery === 'curier' ? `<div class="fg" style="flex:1;min-width:140px"><label for="om-cr">Curier</label><select id="om-cr"><option value="">—</option>${[['fan', 'FAN Courier'], ['sameday', 'Sameday'], ['cargus', 'Cargus'], ['dpd', 'DPD'], ['gls', 'GLS'], ['alt', 'Alt curier']].map(([k, v]) => `<option value="${k}" ${k === o.courier ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="fg" style="flex:1;min-width:160px"><label for="om-awb">Număr AWB</label><input id="om-awb" value="${escapeHtml(o.awb || '')}" placeholder="ex. 2400123456789" autocomplete="off"></div>` : ''}</div>
-    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 0"><input type="checkbox" id="om-notify" checked><span>Trimite e-mail clientului când schimb starea<span class="cm-hint" style="display:block">la confirmare, la expediere (cu AWB), la livrare și la anulare</span></span></label>
-    <div class="om-act" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="btn" href="tel:${escapeHtml(tel)}">📞 Sună</a><a class="btn" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:${escapeHtml(c.email)}?subject=${encodeURIComponent('Comanda CMD-' + o.no + ' – SUPRAVEGHERE24h')}">✉️ E-mail</a></div>
-    <div class="cm-sec">Produse</div>
-    ${o.lines.map(l => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)"><span style="flex:1">${l.qty} × <b>${escapeHtml(l.name)}</b><br><span class="cm-hint">${escapeHtml(l.sku || '')} · ${{ stoc: 'era în stocul tău', furnizor: 'în stoc la A2T', comanda: 'la comandă' }[l.avail] || ''}</span></span><b style="white-space:nowrap">${fmtLei(l.qty * l.price)}</b></div>`).join('')}
-    ${row('Subtotal', fmtLei(o.sub))}${o.delivery === 'curier' ? row('Transport', o.ship ? fmtLei(o.ship) : 'gratuit') : ''}${o.fee ? row('Taxă ramburs', fmtLei(o.fee)) : ''}${row('<b>Total</b>', `<b>${fmtLei(o.total)}</b>`)}
-    <div class="cm-sec">Client</div>
-    ${row('Nume', escapeHtml(c.name))}${row('Telefon', escapeHtml(c.phone))}${row('E-mail', escapeHtml(c.email))}
-    ${c.type === 'pj' ? row('Firmă', escapeHtml(c.company)) + row('CUI', escapeHtml(c.cui)) + row('Reg. Com.', escapeHtml(c.regcom)) : row('Factură', 'persoană fizică')}
-    ${row('Plata', escapeHtml(OR_PAY[o.pay] || o.pay) + orCard(o) + (o.card && o.card.env === 'sandbox' ? ' <span class="cm-hint">(test)</span>' : '') + (o.card && o.card.msg ? `<br><span class="cm-hint">${escapeHtml(o.card.msg)}${o.card.purchase ? ' · tranzacția ' + escapeHtml(o.card.purchase) : ''}</span>` : ''))}${row(o.delivery === 'curier' ? 'Livrare' : 'Ridicare', o.delivery === 'curier' ? escapeHtml([c.address, c.city, c.county, c.zip].filter(Boolean).join(', ')) : 'din sediu, București')}
-    ${row('Observații', escapeHtml(c.notes))}${row('Trimisă', escapeHtml(new Date(o.at).toLocaleString('ro-RO')))}${row('Termeni', o.terms ? 'acceptați la trimitere' : '')}
-    <div class="fg" style="margin-top:12px"><label for="om-notes">Notițele mele (nu le vede clientul)</label><textarea id="om-notes" rows="3" placeholder="ex. AWB, factura nr., ce s-a vorbit la telefon">${escapeHtml(o.notes || '')}</textarea></div>
-    ${(o.history || []).length > 1 ? `<div class="cm-hint" style="margin-top:8px">${o.history.map(h => `${escapeHtml(new Date(h.t).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}: ${escapeHtml((OR_ST[h.st] || [h.st])[0])}`).join(' · ')}</div>` : ''}`;
+    <div class="om-hero"><div><span class="qpill ${st[1]}">${st[0]}</span><small>${escapeHtml(new Date(o.at).toLocaleString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</small></div><b>${fmtLei(o.total)}</b></div>
+    <div class="om-act"><a class="om-btn" href="tel:${escapeHtml(tel)}">📞 Sună</a><a class="om-btn" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="om-btn" href="mailto:${escapeHtml(c.email)}?subject=${encodeURIComponent('Comanda CMD-' + o.no + ' – SUPRAVEGHERE24h')}">✉️ E-mail</a></div>
+    ${sec('flag', 'Stare comandă', `<div class="om-grid"><div class="fg om-w"><label for="om-st">Stare</label><select id="om-st">${Object.entries(OR_ST).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+      ${o.delivery === 'curier' ? `<div class="fg"><label for="om-cr">Curier</label><select id="om-cr"><option value="">—</option>${cur.map(([k, v]) => `<option value="${k}" ${k === o.courier ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="fg"><label for="om-awb">Număr AWB</label><input id="om-awb" value="${escapeHtml(o.awb || '')}" placeholder="ex. 2400123456789" autocomplete="off"></div>` : ''}</div>
+      <label class="om-chk"><input type="checkbox" id="om-notify" checked><span>Trimite e-mail clientului când schimb starea<small>la confirmare, la expediere (cu AWB), la livrare și la anulare</small></span></label>
+      ${(o.history || []).length ? `<ol class="om-tl">${o.history.map(h => `<li><b>${escapeHtml((OR_ST[h.st] || [h.st])[0])}</b><span>${escapeHtml(new Date(h.t).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></li>`).join('')}</ol>` : ''}`)}
+    ${sec('box', `Produse <em>${o.lines.reduce((t, l) => t + l.qty, 0)} buc.</em>`, o.lines.map(l => { const it = cat.find(x => x.id === l.id), ph = it ? ctPhoto(it) : '';
+        return `<div class="om-ln">${ph ? `<img data-authsrc="${escapeHtml(ph)}" alt="">` : '<i></i>'}<div><b>${escapeHtml(l.name)}</b><small>${escapeHtml(l.sku || '')}${l.avail ? ' · ' + ({ stoc: 'era în stocul tău', furnizor: 'în stoc la A2T', comanda: 'la comandă' }[l.avail] || '') : ''}</small><small>${l.qty} × ${fmtLei(l.price)}</small></div><strong>${fmtLei(l.qty * l.price)}</strong></div>`; }).join('') +
+      `<div class="om-tot">${kv('Subtotal', fmtLei(o.sub))}${o.delivery === 'curier' ? kv('Transport', o.ship ? fmtLei(o.ship) : 'gratuit') : ''}${o.fee ? kv('Taxă ramburs', fmtLei(o.fee)) : ''}<div class="om-kv om-big"><span>Total</span><b>${fmtLei(o.total)}</b></div></div>`)}
+    ${sec('user', 'Client', `<div class="om-grid">${kv('Nume', escapeHtml(c.name))}${kv('Telefon', `<a href="tel:${escapeHtml(tel)}">${escapeHtml(c.phone)}</a>`)}${kv('E-mail', `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`, 1)}
+      ${c.type === 'pj' ? kv('Firmă', escapeHtml(c.company), 1) + kv('CUI', escapeHtml(c.cui)) + kv('Reg. Com.', escapeHtml(c.regcom)) : kv('Factură', 'persoană fizică')}</div>`)}
+    ${sec('truck', 'Livrare și plată', `<div class="om-grid">${kv(o.delivery === 'curier' ? 'Adresa de livrare' : 'Ridicare', o.delivery === 'curier' ? escapeHtml([c.address, c.city, c.county, c.zip].filter(Boolean).join(', ')) : 'din sediu, București', 1)}${kv('Plata', payTxt, 1)}${kv('Observații client', escapeHtml(c.notes), 1)}${kv('Termeni', o.terms ? 'acceptați la trimitere' : '')}</div>`)}
+    ${sec('note', 'Notițele mele <em>nu le vede clientul</em>', `<textarea id="om-notes" rows="3" aria-label="Notițele mele" placeholder="ex. AWB, factura nr., ce s-a vorbit la telefon">${escapeHtml(o.notes || '')}</textarea>`)}`;
+  hydrateAuthImgs(qs('#om-body'));
+  const mb = qs('#om-body'); mb.scrollTop = 0; mb.classList.remove('om-anim'); void mb.offsetWidth; mb.classList.add('om-anim');
   qs('#om-delete').style.display = (getAuth() || {}).role === 'admin' ? '' : 'none';
   qs('#shopord-modal').classList.remove('hidden');
 }
