@@ -3261,13 +3261,13 @@ async function handleWithdrawal(req, res) {
   u.withdrawals = (u.withdrawals || []).concat(rec).slice(-1000);
   if (o) { o.withdraw = rec; o.history = (o.history || []).concat({ t: now, st: d.kind === 'anulare' ? 'cerere-anulare' : 'retragere' }); }
   saveOps(all);
-  const what = d.kind === 'anulare' ? 'anularea comenzii' : 'retragerea din contract';
+  const what = d.kind === 'anulare' ? 'anularea comenzii' : 'retur';
   const txt = `Bună ziua, ${d.name.split(' ')[0]},\n\nConfirmăm că am primit declarația ta de ${what}.\n\nNumăr înregistrare: ${ref}\nData și ora primirii: ${atTxt}\nComanda: ${d.order}\nProduse: ${d.items || 'toată comanda'}${d.received ? '\nData primirii produselor: ' + d.received : ''}${d.reason ? '\nMotiv: ' + d.reason : ''}\nNume: ${d.name}\nE-mail: ${d.email}${d.phone ? '\nTelefon: ' + d.phone : ''}\n\n`
     + (d.kind === 'anulare' ? 'Dacă comanda nu a fost expediată, o anulăm și, dacă ai plătit, îți returnăm întreaga sumă în cel mult 14 zile. Dacă fusese deja expediată, te anunțăm și se aplică dreptul de retragere.'
       : 'Te contactăm cu instrucțiunile pentru returnarea produselor. Îți returnăm sumele plătite, inclusiv costul livrării standard, în cel mult 14 zile de la data de mai sus (putem amâna rambursarea până primim produsele înapoi sau dovada expedierii lor).')
     + `\n\nYca Solutions SRL · SUPRAVEGHERE24h · 0763 354 355 · contact@supraveghere24h.ro`;
   const mailed = mailReady() ? await sendMail(d.email, `Confirmare ${what} ${d.order} – SUPRAVEGHERE24h`, txt, null).catch(() => false) : false;
-  try { await notifyOwner(db, owner, `↩️ <b>${d.kind === 'anulare' ? 'Cerere de anulare' : 'Retragere din contract'}</b> · ${escHtml(d.order)}${o ? '' : ' (comandă negăsită după e-mail)'}\n${escHtml(d.name)} · ${escHtml(d.email)}${d.phone ? ' · ' + escHtml(d.phone) : ''}\n${escHtml(d.items || 'toată comanda')}${d.reason ? '\n„' + escHtml(d.reason.slice(0, 200)) + '”' : ''}`, '/?tab=shop&view=orders'); } catch {}
+  try { await notifyOwner(db, owner, `↩️ <b>${d.kind === 'anulare' ? 'Cerere de anulare' : 'Retur comandă'}</b> · ${escHtml(d.order)}${o ? '' : ' (comandă negăsită după e-mail)'}\n${escHtml(d.name)} · ${escHtml(d.email)}${d.phone ? ' · ' + escHtml(d.phone) : ''}\n${escHtml(d.items || 'toată comanda')}${d.reason ? '\n„' + escHtml(d.reason.slice(0, 200)) + '”' : ''}`, '/?tab=shop&view=orders'); } catch {}
   return send(200, { ok: true, ref, at: atTxt, mailed: !!mailed, matched: !!o });
 }
 // căutare în catalogul A2T (Atu Tech) — același serviciu folosit de magazinul lor
