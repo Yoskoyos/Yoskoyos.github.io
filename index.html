@@ -7628,7 +7628,7 @@ function cpRender() {
   if (!CP) return; const sites = (CP.sites || []).filter(s => s.on !== false), R = cpRows();
   const st = []; if (CP.running) st.push(`⏳ Verific acum${CP.prog ? ` ${escapeHtml(CP.prog.site)}: ${CP.prog.done}/${CP.prog.total} produse` : ''} — durează câteva minute, pagina se actualizează singură.`);
   else st.push(CP.at ? `Ultima verificare: ${new Date(CP.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}. Se verifică automat în fiecare noapte.` : 'Încă nu s-a făcut nicio verificare. Apasă „Verifică acum”.');
-  for (const s of CP.sites || []) { const l = (CP.log || {})[s.id]; if (l) st.push(`<b>${escapeHtml(s.name)}</b>: ${l.ok ? '' : '⚠️ '}${escapeHtml((l.msg || [])[0] || '')}`); }
+  for (const s of CP.sites || []) { if (s.on === false) continue; const l = (CP.log || {})[s.id]; st.push(`<b>${escapeHtml(s.name)}</b>: ${l ? (l.ok ? '' : '⚠️ ') + escapeHtml((l.msg || [])[0] || '') + ` <span class="cm-hint">(${new Date(l.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})</span>` : 'încă neverificat'}${CP.running ? '' : ` · <a href="#" data-cprun="${escapeHtml(s.id)}">verifică doar acest site</a>`}`); }
   st.push('Citim doar site-urile care permit roboților accesul (robots.txt), încet, câte o pagină la câteva secunde. Prețurile nu se schimbă automat.');
   qs('#cp-st').innerHTML = st.join('<br>');
   const F = R.filter(r => r.min), up = F.filter(r => r.diff > 1), down = F.filter(r => r.diff < -1);
@@ -7657,7 +7657,9 @@ function cpSitesEdit() {
     try { const j = await clApi('/ops/compare/sites', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sites }) }); CP.sites = j.sites; box.hidden = true; toast('Site-urile au fost salvate'); cpRender(); } catch (e) { toast(e.message, 'err'); }
   };
 }
-qs('#cp-run').addEventListener('click', async () => { try { await clApi('/ops/compare/run', { method: 'POST' }); toast('Am pornit verificarea — durează câteva minute'); setTimeout(cpLoad, 1500); } catch (e) { toast(e.message, 'err'); } });
+async function cpRun(site) { try { const j = await clApi('/ops/compare/run' + (site ? '?site=' + encodeURIComponent(site) : ''), { method: 'POST' }); const n = (CP.sites || []).filter(s => (j.sites || []).includes(s.id)).map(s => s.name); toast('Am pornit verificarea' + (n.length ? ': ' + n.join(', ') : '') + ' — durează câteva minute'); setTimeout(cpLoad, 1500); } catch (e) { toast(e.message, 'err'); } }
+qs('#cp-run').addEventListener('click', () => cpRun(''));
+qs('#cp-st').addEventListener('click', e => { const a = e.target.closest('[data-cprun]'); if (a) { e.preventDefault(); cpRun(a.dataset.cprun); } });
 qs('#cp-sites-btn').addEventListener('click', cpSitesEdit);
 qs('#cp-q').addEventListener('input', cpRender);
 document.querySelectorAll('#cp-f button').forEach(b => b.addEventListener('click', () => { cpF = b.dataset.f; document.querySelectorAll('#cp-f button').forEach(x => x.classList.toggle('on', x === b)); cpRender(); }));

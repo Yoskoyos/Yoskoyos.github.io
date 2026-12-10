@@ -2685,13 +2685,13 @@ async function compSitemap(site, log) {   // toate adresele de produs din hărț
 }
 let compBusy = false, compProg = null;
 function compSave(c) { const cur = loadComp(); c.sites = cur.sites; saveComp(c); }   // păstrează lista de site-uri salvată între timp din aplicație
-async function compRun(force, force2) {
+async function compRun(force, force2, only) {
   if (compBusy) return; compBusy = true;
   const db = loadDb(); const owner = quoteOwner(db); const uname = owner ? owner.username : '';
-  const c = loadComp(); const u = loadOps()[uname] || {};
+  const c = loadComp(); const u = loadOps()[uname] || {}; const startIds = c.sites.map(s => s.id);
   const mine = (u.catalog || []).filter(x => x.visible && x.sell !== false && (x.model || x.sku));
   try {
-    for (const site of c.sites.filter(s => s.on !== false && (!force2 || !(c.log[s.id] || {}).at))) {
+    for (const site of c.sites.filter(s => s.on !== false && (!force2 || !(c.log[s.id] || {}).at) && (!only || only.includes(s.id)))) {
       const log = []; const t0 = Date.now(); let pages = 0, found = 0, priced = 0;
       compProg = { site: site.name, done: 0, total: 0 };
       try {
@@ -2729,10 +2729,10 @@ async function compRun(force, force2) {
       } catch (e) { c.log[site.id] = { at: Date.now(), ok: false, msg: ['Eroare: ' + e.message] }; }
       compSave(c);
     }
-    c.at = Date.now(); compSave(c);
+    if (!only) c.at = Date.now(); compSave(c);
   } finally { compBusy = false; compProg = null; }
-  const fresh = loadComp().sites.filter(s => s.on !== false && !(loadComp().log[s.id] || {}).at);   // site-uri adăugate în timpul verificării
-  if (fresh.length && !force2) return compRun(force, true);
+  const now = loadComp(); const fresh = now.sites.filter(s => s.on !== false && !startIds.includes(s.id) && !(now.log[s.id] || {}).at);   // site-uri adăugate în timpul verificării
+  if (fresh.length && !force2) return compRun(force, true, fresh.map(s => s.id));
 }
 function compTick() {
   if (compBusy || process.env.COMPARE === '0') return;
@@ -2743,7 +2743,13 @@ function compTick() {
 async function handleCompare(req, res, pathname) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
   if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
-  if (pathname === '/ops/compare/run' && req.method === 'POST') { if (!compBusy) compRun(true).catch(e => console.error('[concurenta]', e.message)); return sendJson(res, 202, { running: true }); }
+  if (pathname === '/ops/compare/run' && req.method === 'POST') {   // ?site=<id> → doar acel site; fără → doar site-urile neverificate în ultimele 12 ore (sau toate, dacă toate sunt proaspete)
+    if (compBusy) return sendJson(res, 409, { error: 'O verificare e deja în curs. Așteaptă să se termine.' });
+    const c = loadComp(), want = String(url.parse(req.url, true).query.site || ''), act = c.sites.filter(s => s.on !== false);
+    let only = want ? act.filter(s => s.id === want).map(s => s.id) : act.filter(s => Date.now() - ((c.log[s.id] || {}).at || 0) > 12 * 3600e3).map(s => s.id);
+    if (want && !only.length) return sendJson(res, 404, { error: 'Site inexistent sau inactiv' });
+    if (!only.length) only = null;
+    compRun(true, false, only).catch(e => console.error('[concurenta]', e.message)); return sendJson(res, 202, { running: true, sites: only || act.map(s => s.id) }); }
   if (pathname === '/ops/compare/sites' && req.method === 'PUT') {
     let b; try { b = JSON.parse((await readRaw(req, 256 * 1024)).toString('utf8') || '{}'); } catch { return sendJson(res, 400, { error: 'Date invalide' }); }
     const sites = []; for (const s of (Array.isArray(b.sites) ? b.sites : []).slice(0, 12)) {
