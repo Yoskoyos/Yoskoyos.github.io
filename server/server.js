@@ -2700,7 +2700,7 @@ async function compRun(force, force2, only) {
         if (rules === null) { log.push('robots.txt indisponibil (HTTP ' + (rb.st || '–') + ') — nu citesc site-ul azi'); c.log[site.id] = { at: Date.now(), ok: false, msg: log }; continue; }
         if (!robotsOk(rules, '/')) { log.push('robots.txt nu permite roboții pe acest site — îl sar'); c.log[site.id] = { at: Date.now(), ok: false, msg: log }; continue; }
         const all = await compSitemap(site, log);
-        const bySlug = all.map(x => { let p; try { p = new URL(x); } catch { return null; } return { url: x, path: p.pathname, slug: '-' + compKey(p.pathname.split('/').pop().replace(/\.html?$/i, '')) + '-' }; }).filter(Boolean);
+        const bySlug = all.map(x => { let p; try { p = new URL(x); } catch { return null; } return { url: x, path: p.pathname, slug: '-' + compKey(p.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html?$/i, '')) + '-' }; }).filter(Boolean);
         const todo = [];
         for (const x of mine) {
           const keys = compKeys(x.model || x.sku); let hits = [];
