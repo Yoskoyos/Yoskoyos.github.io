@@ -2654,7 +2654,7 @@ function compPrice(html) {   // prețul de pe o pagină de produs: JSON-LD → m
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
     const st = [j]; while (st.length) { const o = st.pop(); if (!o || typeof o !== 'object') continue; if (Array.isArray(o)) { st.push(...o); continue; }
-      const t = [].concat(o['@type'] || []); if (t.includes('Product') && o.offers) { for (const of of [].concat(o.offers)) { const p = compNum(of && (of.price || of.lowPrice)); if (p) return p; } }
+      const t = [].concat(o['@type'] || []); if (t.includes('Product') && o.offers) { for (const of of [].concat(o.offers)) { const ps = of && [].concat(of.priceSpecification || [])[0]; const p = compNum(of && (of.price || of.lowPrice || (ps && ps.price))); if (p) return p; } }
       if (o['@graph']) st.push(o['@graph']); }
   }
   const meta = html.match(/<meta[^>]+(?:itemprop=["']price["']|property=["'](?:product|og):price:amount["'])[^>]*>/i);
