@@ -644,6 +644,23 @@ select.qpill option{background:var(--bg-1,#fff);color:var(--fg-1,#111)}
 .cl-pay.soon{background:var(--warn-dim);color:var(--warn);border-color:var(--warn)}
 .cl-pay.late{background:var(--err-dim);color:var(--err);border-color:var(--err)}
 .cl-empty{text-align:center;padding:40px 16px;color:var(--fg-3);font-size:13px;line-height:1.6}
+button.section-action{border:0;background:none;font:inherit;cursor:pointer;padding:0}
+#cp-run{margin-left:14px}
+.cp-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--bg-1)}
+.cp-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.cp-t th{position:sticky;top:0;background:var(--bg-2);text-align:left;font-weight:700;font-size:12px;color:var(--fg-2);padding:10px 12px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.cp-t td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.cp-t tr:last-child td{border-bottom:0}.cp-t tr:hover td{background:var(--bg-2)}
+.cp-t td small{display:block;color:var(--fg-3);font-size:12px;margin-top:2px}
+.cp-n{white-space:nowrap;text-align:right}.cp-t th:not(:first-child){text-align:right}
+.cp-t a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
+.cp-d{display:inline-block;padding:3px 8px;border-radius:999px;font-weight:700;font-size:12.5px}
+.cp-d.up{background:rgba(220,38,38,.12);color:#DC2626}.cp-d.down{background:rgba(22,163,74,.12);color:#16A34A}.cp-d.eq{background:var(--bg-2);color:var(--fg-2)}
+.cp-below{color:#D97706!important}
+.cp-sites{background:var(--bg-1);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.cp-srow{display:grid;grid-template-columns:1fr 1.3fr 1.3fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:760px){.cp-srow{grid-template-columns:1fr}}
+
 #cdoc-modal .modal{max-width:560px}
 #cdoc-modal .modal-body{max-height:74vh}
 .sa-view{position:fixed;inset:0;z-index:150;background:rgba(5,10,20,.55);display:flex;align-items:stretch;justify-content:center;padding:24px}
@@ -2040,7 +2057,7 @@ html,body{overflow-x:hidden}
     </div>
 
     <div class="panel" id="panel-shop">
-      <div class="seg" role="tablist" id="shop-seg"><button type="button" data-cv="dash">Panou</button><button type="button" class="on" data-cv="site">Produse</button><button type="button" data-cv="orders">Comenzi <span class="cnt" id="or-badge" hidden></span></button></div>
+      <div class="seg" role="tablist" id="shop-seg"><button type="button" data-cv="dash">Panou</button><button type="button" class="on" data-cv="site">Produse</button><button type="button" data-cv="orders">Comenzi <span class="cnt" id="or-badge" hidden></span></button><button type="button" data-cv="comp">Concurență</button></div>
       <div id="ct-view-dash" hidden>
       <div class="section">
         <div class="section-hdr"><div class="section-title sec-t">Panou magazin</div><div class="section-action" id="sd-site" style="margin-left:auto">Vezi magazinul pe site ↗</div></div>
@@ -2088,6 +2105,20 @@ html,body{overflow-x:hidden}
         <div class="qt-stats" id="or-stats"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input class="cl-chip" id="or-q" type="search" placeholder="Caută: nume, telefon, CMD-…" aria-label="Caută comenzi" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtrează după stare" id="or-fst"><button type="button" class="on" data-st="">Toate</button><button type="button" data-st="noua">Noi</button><button type="button" data-st="lucru">În lucru</button><button type="button" data-st="livrata">Livrate</button><button type="button" data-st="anulata">Anulate</button></div></div>
         <div class="cl-list" id="or-list"><div class="cl-empty">Se încarcă…</div></div>
+      </div>
+      </div>
+      <div id="ct-view-comp" hidden>
+      <div class="section">
+        <div class="section-hdr">
+          <div class="section-title sec-t"><span class="intg-ic" style="background:#7C3AED"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>Prețuri la concurență</div>
+          <button type="button" class="section-action" id="cp-sites-btn" style="margin-left:auto">Site-uri</button>
+          <button type="button" class="section-action" id="cp-run">Verifică acum</button>
+        </div>
+        <div id="cp-st" class="cm-hint" style="margin-bottom:12px"></div>
+        <div id="cp-sites" class="cp-sites" hidden></div>
+        <div class="qt-stats" id="cp-stats"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input class="cl-chip" id="cp-q" type="search" placeholder="Caută: nume sau cod" aria-label="Caută produse" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtru" id="cp-f"><button type="button" class="on" data-f="found">Găsite la concurență</button><button type="button" data-f="up">Sunt mai scump</button><button type="button" data-f="down">Sunt mai ieftin</button><button type="button" data-f="all">Toate</button></div></div>
+        <div id="cp-list"><div class="cl-empty">Se încarcă…</div></div>
       </div>
       </div>
     </div>
@@ -7224,11 +7255,11 @@ function showCtView(v) {   // „stock” = tabul Stoc; „site” / „orders�
   if (v === 'stock') { if (!qs('#panel-catalog').classList.contains('on')) goTab('catalog'); return; }
   if (!qs('#panel-shop').classList.contains('on')) { const t = document.querySelector('.nav-tab[data-tab="shop"]'); if (t) { document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('on')); document.querySelectorAll('.panel').forEach(x => x.classList.remove('on')); t.classList.add('on'); qs('#panel-shop').classList.add('on'); loadOps(true); } }
   document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v));
-  qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; if (v === 'dash') renderShopDash();
+  qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; qs('#ct-view-comp').hidden = v !== 'comp'; if (v === 'dash') renderShopDash(); if (v === 'comp') cpLoad();
   try { localStorage.setItem('yca_shop_view', v); } catch {}
 }
 document.querySelectorAll('#shop-seg button').forEach(b => b.addEventListener('click', () => showCtView(b.dataset.cv)));
-document.querySelectorAll('.nav-tab[data-tab="shop"]').forEach(t => t.addEventListener('click', () => { let v = 'dash'; try { v = localStorage.getItem('yca_shop_view') || 'dash'; } catch {} document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v)); qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; loadOps(true); }));
+document.querySelectorAll('.nav-tab[data-tab="shop"]').forEach(t => t.addEventListener('click', () => { let v = 'dash'; try { v = localStorage.getItem('yca_shop_view') || 'dash'; } catch {} document.querySelectorAll('#shop-seg button').forEach(b => b.classList.toggle('on', b.dataset.cv === v)); qs('#ct-view-site').hidden = v !== 'site'; qs('#ct-view-orders').hidden = v !== 'orders'; qs('#ct-view-dash').hidden = v !== 'dash'; qs('#ct-view-comp').hidden = v !== 'comp'; if (v === 'comp') cpLoad(); loadOps(true); }));
 
 /* ── Factură de la furnizor → stoc + echipamente ── */
 let purDraft = null;
@@ -7580,6 +7611,57 @@ function renderOrders() {
 }
 qs('#or-q').addEventListener('input', renderOrders);
 qs('#or-fst').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (!b) return; document.querySelectorAll('#or-fst button').forEach(x => x.classList.toggle('on', x === b)); renderOrders(); });
+
+/* ── Concurență: prețurile mele vs. alte magazine (citite de server, o dată pe zi) ── */
+let CP = null, cpF = 'found', cpPoll = null;
+const cpLei = n => n ? (Math.round(n * 100) / 100).toLocaleString('ro-RO', { maximumFractionDigits: 2 }) + ' lei' : '—';
+async function cpLoad() {
+  try { CP = await clApi('/ops/compare'); } catch (e) { qs('#cp-list').innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}<br>Dacă serverul nu e actualizat, rulează actualizarea din mesajul primit.</div>`; return; }
+  cpRender(); clearTimeout(cpPoll); if (CP.running && !qs('#ct-view-comp').hidden) cpPoll = setTimeout(cpLoad, 10000);
+}
+function cpRows() {
+  const sites = (CP.sites || []).filter(s => s.on !== false);
+  return (CP.rows || []).map(r => { const ps = sites.map(s => r.comp[s.id]).filter(x => x && x.price); const min = ps.length ? Math.min(...ps.map(x => x.price)) : 0;
+    return { ...r, min, diff: min && r.price ? Math.round((r.price - min) / min * 1000) / 10 : null, floor: r.inst ? Math.ceil(r.inst * 1.2) : 0 }; });
+}
+function cpRender() {
+  if (!CP) return; const sites = (CP.sites || []).filter(s => s.on !== false), R = cpRows();
+  const st = []; if (CP.running) st.push(`⏳ Verific acum${CP.prog ? ` ${escapeHtml(CP.prog.site)}: ${CP.prog.done}/${CP.prog.total} produse` : ''} — durează câteva minute, pagina se actualizează singură.`);
+  else st.push(CP.at ? `Ultima verificare: ${new Date(CP.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}. Se verifică automat în fiecare noapte.` : 'Încă nu s-a făcut nicio verificare. Apasă „Verifică acum”.');
+  for (const s of CP.sites || []) { const l = (CP.log || {})[s.id]; if (l) st.push(`<b>${escapeHtml(s.name)}</b>: ${l.ok ? '' : '⚠️ '}${escapeHtml((l.msg || [])[0] || '')}`); }
+  st.push('Citim doar site-urile care permit roboților accesul (robots.txt), încet, câte o pagină la câteva secunde. Prețurile nu se schimbă automat.');
+  qs('#cp-st').innerHTML = st.join('<br>');
+  const F = R.filter(r => r.min), up = F.filter(r => r.diff > 1), down = F.filter(r => r.diff < -1);
+  const avg = F.length ? Math.round(F.reduce((t, r) => t + r.diff, 0) / F.length * 10) / 10 : 0;
+  qs('#cp-stats').innerHTML = `<span class="qt-stat"><b>${F.length}</b>găsite la concurență</span><span class="qt-stat"><b>${up.length}</b>sunt mai scump</span><span class="qt-stat"><b>${down.length}</b>sunt mai ieftin</span>${F.length ? `<span class="qt-stat"><b>${avg > 0 ? '+' : ''}${avg}%</b>diferență medie</span>` : ''}`;
+  const q = (qs('#cp-q').value || '').toLowerCase();
+  let L = R.filter(r => !q || (r.name + ' ' + r.model + ' ' + r.brand).toLowerCase().includes(q));
+  if (cpF === 'found') L = L.filter(r => r.min); else if (cpF === 'up') L = L.filter(r => r.diff > 1); else if (cpF === 'down') L = L.filter(r => r.diff < -1);
+  L.sort((a, b) => (b.diff ?? -1e9) - (a.diff ?? -1e9));
+  if (!L.length) { qs('#cp-list').innerHTML = `<div class="cl-empty">${R.some(r => r.min) ? 'Niciun produs în acest filtru.' : 'Nu am încă prețuri de la concurență.'}</div>`; return; }
+  qs('#cp-list').innerHTML = `<div class="cp-wrap"><table class="cp-t"><thead><tr><th>Produs</th><th>Prețul meu</th><th title="Prețul public de pe a2t.ro">A2T public</th>${sites.map(s => `<th>${escapeHtml(s.name)}</th>`).join('')}<th>Diferență</th></tr></thead><tbody>` +
+    L.slice(0, 400).map(r => `<tr><td><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.model || '')}${r.floor ? ` · minim posibil ${cpLei(r.floor)}` : ''}</small></td><td class="cp-n"><b>${cpLei(r.price)}</b></td><td class="cp-n">${cpLei(r.a2t)}</td>` +
+      sites.map(s => { const c = r.comp[s.id]; return `<td class="cp-n">${c && c.price ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(c.title || '')}">${cpLei(c.price)}</a>${c.stale ? ' <span class="cm-hint">(vechi)</span>' : ''}${r.floor && c.price < r.floor ? '<small class="cp-below">sub minimul tău</small>' : ''}` : '<span class="cm-hint">—</span>'}</td>`; }).join('') +
+      `<td class="cp-n">${r.diff == null ? '—' : `<span class="cp-d ${r.diff > 1 ? 'up' : r.diff < -1 ? 'down' : 'eq'}">${r.diff > 0 ? '+' : ''}${r.diff}%</span>`}</td></tr>`).join('') + '</tbody></table></div>';
+}
+function cpSitesEdit() {
+  const box = qs('#cp-sites'); if (!box.hidden) { box.hidden = true; return; }
+  const S = (CP && CP.sites) || [];
+  const row = s => `<div class="cp-srow"><input class="cl-chip" data-k="name" placeholder="Nume (ex. Spy Shop)" value="${escapeHtml(s.name || '')}"><input class="cl-chip" data-k="base" placeholder="https://www.site.ro" value="${escapeHtml(s.base || '')}"><input class="cl-chip" data-k="sitemap" placeholder="Harta site-ului (opțional)" value="${escapeHtml((s.sitemaps || [])[0] || '')}"><label class="cm-hint"><input type="checkbox" data-k="on" ${s.on !== false ? 'checked' : ''}> activ</label><button type="button" class="btn" data-cpdel>Șterge</button></div>`;
+  box.innerHTML = `<div class="cm-hint" style="margin-bottom:8px">Magazinele comparate. Harta site-ului e de obicei <code>/sitemap.xml</code>. Site-urile care nu permit roboții sunt sărite automat.</div><div id="cp-srows">${S.map(row).join('')}</div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn" id="cp-sadd">+ Adaugă site</button><button type="button" class="btn btn-primary" id="cp-ssave" style="margin-left:auto">Salvează</button></div>`;
+  box.hidden = false;
+  qs('#cp-sadd').onclick = () => qs('#cp-srows').insertAdjacentHTML('beforeend', row({}));
+  box.onclick = e => { const d = e.target.closest('[data-cpdel]'); if (d) d.closest('.cp-srow').remove(); };
+  qs('#cp-ssave').onclick = async () => {
+    const sites = [...box.querySelectorAll('.cp-srow')].map(r => { const v = k => r.querySelector(`[data-k="${k}"]`); return { name: v('name').value.trim(), base: v('base').value.trim(), sitemaps: v('sitemap').value.trim() ? [v('sitemap').value.trim()] : [], on: v('on').checked, id: (S.find(x => x.base === v('base').value.trim()) || {}).id }; }).filter(s => s.base);
+    try { const j = await clApi('/ops/compare/sites', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sites }) }); CP.sites = j.sites; box.hidden = true; toast('Site-urile au fost salvate'); cpRender(); } catch (e) { toast(e.message, 'err'); }
+  };
+}
+qs('#cp-run').addEventListener('click', async () => { try { await clApi('/ops/compare/run', { method: 'POST' }); toast('Am pornit verificarea — durează câteva minute'); setTimeout(cpLoad, 1500); } catch (e) { toast(e.message, 'err'); } });
+qs('#cp-sites-btn').addEventListener('click', cpSitesEdit);
+qs('#cp-q').addEventListener('input', cpRender);
+document.querySelectorAll('#cp-f button').forEach(b => b.addEventListener('click', () => { cpF = b.dataset.f; document.querySelectorAll('#cp-f button').forEach(x => x.classList.toggle('on', x === b)); cpRender(); }));
+
 function renderShopDash() {
   const box = qs('#sd-kpi'); if (!box || !ops) return;
   const L = (ops.orders || []), ok = L.filter(o => o.status !== 'anulata'), now = Date.now();

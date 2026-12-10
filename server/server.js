@@ -819,6 +819,7 @@ async function monitorRun() {
     try { await opsMorning(db); } catch (e) { console.error('[lucrari] dimineata:', e.message); }
     try { await seapTick(db); } catch (e) { console.error('[seap]', e.message); }
     try { await a2tTick(db); } catch (e) { console.error('[a2t]', e.message); }
+    try { compTick(); } catch (e) { console.error('[concurenta]', e.message); }
     try { await shopTick(db); } catch (e) { console.error('[magazin]', e.message); }
     try { await grRefresh(db); } catch (e) { console.error('[recenzii]', e.message); }
 
@@ -2605,6 +2606,158 @@ function reviewsPublic(req, res) {
 const FIN_FILE = path.join(BASE_DIR, 'finance.json');
 function loadFin() { try { return JSON.parse(fs.readFileSync(FIN_FILE, 'utf8')); } catch { return { tx: [], cats: {}, files: [], at: 0 }; } }
 function saveFin(x) { const t = FIN_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(x), { mode: 0o600 }); fs.renameSync(t, FIN_FILE); }
+/* ── Comparator de prețuri cu alte magazine (Magazin → Concurență) ──
+   Citește doar ce permit site-urile: respectă robots.txt (grupul nostru, apoi „*”), folosește hărțile site-ului (sitemap),
+   cere câte o pagină la 4 secunde, cu un User-Agent cinstit. Nu ocolește nicio protecție: dacă un site refuză, îl sare și scrie motivul.
+   Datele stau în compare.json (doar pe server). Nu schimbă niciun preț — doar arată. */
+const COMP_FILE = path.join(BASE_DIR, 'compare.json');
+const COMP_UA = 'SUPRAVEGHERE24h-PriceCheck/1.0 (+https://supraveghere24h.ro; contact@supraveghere24h.ro)';
+const COMP_DEFAULT = [{ id: 'spyshop', name: 'Spy Shop', base: 'https://www.spy-shop.ro', sitemaps: ['https://www.spy-shop.ro/sitemap/sitemap.xml'], on: true }];
+const COMP_GAP = 4000, COMP_MAX_PAGES = 600, COMP_EVERY = 24 * 3600e3;
+function loadComp() { let c; try { c = JSON.parse(fs.readFileSync(COMP_FILE, 'utf8')); } catch { c = {}; } if (!Array.isArray(c.sites)) c.sites = COMP_DEFAULT.map(x => ({ ...x })); c.items = c.items || {}; c.log = c.log || {}; return c; }
+function saveComp(c) { const t = COMP_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(c), { mode: 0o600 }); fs.renameSync(t, COMP_FILE); }
+const compSleep = ms => new Promise(r => setTimeout(r, ms));
+function compGet(u, max, hops) {   // ca webGet, dar cu User-Agent-ul comparatorului; întoarce { st, body }
+  return new Promise(resolve => {
+    let rq; try { rq = https.get(u, { timeout: 25000, headers: { 'User-Agent': COMP_UA, Accept: 'text/html,application/xml;q=0.9,*/*;q=0.5', 'Accept-Encoding': 'gzip' } }, r => {
+      if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && (hops || 0) < 4) { r.resume(); return resolve(compGet(new URL(r.headers.location, u).href, max, (hops || 0) + 1)); }
+      const ch = []; let n = 0; r.on('data', d => { n += d.length; if (n <= (max || 4e7)) ch.push(d); else rq.destroy(); });
+      r.on('end', () => { let b = Buffer.concat(ch); try { if (b[0] === 0x1f && b[1] === 0x8b) b = require('zlib').gunzipSync(b); } catch {} resolve({ st: r.statusCode, body: b.toString('utf8') }); });
+    }); } catch { return resolve({ st: 0, body: '' }); }
+    rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve({ st: 0, body: '' }));
+  });
+}
+function robotsParse(txt) {   // → reguli pentru noi (grupul cu numele nostru, altfel „*”)
+  const groups = []; let cur = null, lastUA = false;
+  for (let line of String(txt || '').split(/\r?\n/)) {
+    line = line.replace(/#.*$/, '').trim(); const m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line); if (!m) continue;
+    const k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === 'user-agent') { if (!lastUA || !cur) { cur = { ua: [], rules: [] }; groups.push(cur); } cur.ua.push(v.toLowerCase()); lastUA = true; continue; }
+    lastUA = false; if (!cur) continue;
+    if (k === 'allow' || k === 'disallow') cur.rules.push({ allow: k === 'allow', p: v });
+  }
+  const mine = groups.filter(g => g.ua.some(a => a !== '*' && 'supraveghere24h-pricecheck'.includes(a)));
+  const pick = mine.length ? mine : groups.filter(g => g.ua.includes('*'));
+  return pick.flatMap(g => g.rules).filter(r => r.p !== '' || !r.allow);
+}
+function robotsOk(rules, pth) {   // cea mai lungă potrivire câștigă; la egalitate, Allow
+  let best = null;
+  for (const r of rules) {
+    if (r.p === '') continue;   // „Disallow:” gol = voie la tot
+    const re = new RegExp('^' + r.p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    if (re.test(pth) && (!best || r.p.length > best.p.length || (r.p.length === best.p.length && r.allow))) best = r;
+  }
+  return !best || best.allow;
+}
+const compNum = s => { s = String(s || '').replace(/\s|&nbsp;/g, ''); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); else s = s.replace(/,(?=\d{3}\b)/g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) && n > 0.5 && n < 500000 ? Math.round(n * 100) / 100 : 0; };
+function compPrice(html) {   // prețul de pe o pagină de produs: JSON-LD → meta → Magento → data-price-amount
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
+    const st = [j]; while (st.length) { const o = st.pop(); if (!o || typeof o !== 'object') continue; if (Array.isArray(o)) { st.push(...o); continue; }
+      const t = [].concat(o['@type'] || []); if (t.includes('Product') && o.offers) { for (const of of [].concat(o.offers)) { const p = compNum(of && (of.price || of.lowPrice)); if (p) return p; } }
+      if (o['@graph']) st.push(o['@graph']); }
+  }
+  const meta = html.match(/<meta[^>]+(?:itemprop=["']price["']|property=["'](?:product|og):price:amount["'])[^>]*>/i);
+  if (meta) { const c = /content=["']([^"']+)["']/i.exec(meta[0]); const p = c && compNum(c[1]); if (p) return p; }
+  const ip = /itemprop=["']price["'][^>]*>([^<]{1,30})</i.exec(html); if (ip) { const p = compNum(ip[1].replace(/[^\d.,]/g, '')); if (p) return p; }
+  const mg = html.search(/id=["']product-price-\d+["']/i);
+  if (mg >= 0) { const seg = html.slice(mg, mg + 400).replace(/<sup[^>]*>\s*/gi, ',').replace(/<[^>]+>/g, ' ').replace(/^[^>]*>/, ''); const m = /(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:[.,]\s*(\d{2}))?/.exec(seg); if (m) { const p = compNum(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : '')); if (p) return p; } }
+  const da = /data-price-amount=["']([\d.]+)["']/i.exec(html); if (da) { const p = compNum(da[1]); if (p) return p; }
+  return 0;
+}
+const compKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function compKeys(model) { const m = String(model || '').trim(); const ks = [compKey(m), compKey(m.replace(/\([^)]*\)/g, ' ')), compKey(m.replace(/\s+\d+(?:[.,]\d+)?\s*mm\b/i, ''))]; return [...new Set(ks)].filter(k => k.length >= 5 && /\d/.test(k) && /[a-z]/.test(k)); }
+function compSame(model, text) {   // codul nostru apare pe pagină ca un cod întreg (nu ca început al altui cod, ex. NVR-108MH-D vs NVR-108MH-D/8P)
+  const full = String(model || '').trim(); if (normSku(text).includes(normSku(full)) && /\(/.test(full)) return true;
+  const base = full.replace(/\([^)]*\)/g, '').replace(/\s+\d+(?:[.,]\d+)?\s*mm\b/i, '').trim(); if (base.length < 4) return false;
+  const re = new RegExp('(^|[^A-Za-z0-9])' + base.split(/[^A-Za-z0-9]+/).filter(Boolean).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s_./-]?') + '(?![A-Za-z0-9]|[/-][A-Za-z0-9])', 'i');
+  return re.test(text);
+}
+async function compSitemap(site, log) {   // toate adresele de produs din hărțile site-ului
+  const urls = new Set(); const queue = [...(site.sitemaps || [])]; let n = 0;
+  while (queue.length && n++ < 25) {
+    const u = queue.shift(); const r = await compGet(u); if (r.st !== 200) { log.push(`hartă ${u}: HTTP ${r.st || 'fără răspuns'}`); continue; }
+    const locs = [...r.body.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(m => m[1].replace(/&amp;/g, '&'));
+    if (/<sitemapindex/i.test(r.body)) queue.push(...locs.filter(x => !/manual|filtr|blog|categ|image/i.test(x))); else locs.forEach(x => urls.add(x));
+    await compSleep(1500);
+  }
+  return [...urls].filter(x => !/\/filtreactive\/|\?|\/blog\//i.test(x));
+}
+let compBusy = false, compProg = null;
+async function compRun(force) {
+  if (compBusy) return; compBusy = true;
+  const db = loadDb(); const owner = quoteOwner(db); const uname = owner ? owner.username : '';
+  const c = loadComp(); const u = loadOps()[uname] || {};
+  const mine = (u.catalog || []).filter(x => x.visible && x.sell !== false && (x.model || x.sku));
+  try {
+    for (const site of c.sites.filter(s => s.on !== false)) {
+      const log = []; const t0 = Date.now(); let pages = 0, found = 0, priced = 0;
+      compProg = { site: site.name, done: 0, total: 0 };
+      try {
+        const rb = await compGet(new URL('/robots.txt', site.base).href, 2e6);
+        const rules = rb.st === 200 ? robotsParse(rb.body) : rb.st >= 400 && rb.st < 500 ? [] : null;
+        if (rules === null) { log.push('robots.txt indisponibil (HTTP ' + (rb.st || '–') + ') — nu citesc site-ul azi'); c.log[site.id] = { at: Date.now(), ok: false, msg: log }; continue; }
+        if (!robotsOk(rules, '/')) { log.push('robots.txt nu permite roboții pe acest site — îl sar'); c.log[site.id] = { at: Date.now(), ok: false, msg: log }; continue; }
+        const all = await compSitemap(site, log);
+        const bySlug = all.map(x => { let p; try { p = new URL(x); } catch { return null; } return { url: x, path: p.pathname, slug: '-' + compKey(p.pathname.split('/').pop().replace(/\.html?$/i, '')) + '-' }; }).filter(Boolean);
+        const todo = [];
+        for (const x of mine) {
+          const keys = compKeys(x.model || x.sku); let hits = [];
+          for (const k of keys) { hits = bySlug.filter(s => s.slug.includes('-' + k + '-')).sort((a, b) => a.slug.length - b.slug.length).slice(0, 3); if (hits.length) break; }
+          if (hits.length) todo.push({ x, hits });
+        }
+        found = todo.length; compProg.total = Math.min(todo.length, COMP_MAX_PAGES);
+        for (const { x, hits } of todo) {
+          compProg.done++; if (pages >= COMP_MAX_PAGES) break;
+          for (const hit of hits) {
+            if (!robotsOk(rules, hit.path)) continue;
+            await compSleep(COMP_GAP); pages++;
+            const r = await compGet(hit.url, 6e6); const prev = (c.items[x.id] || {})[site.id];
+            if (r.st !== 200) { if (prev && prev.url === hit.url) prev.stale = true; continue; }
+            const head = [/<title[^>]*>([\s\S]*?)<\/title>/i, /<h1[^>]*>([\s\S]*?)<\/h1>/i, /property=["']og:title["'][^>]*content=["']([^"']*)/i, /itemprop=["'](?:sku|mpn|model)["'][^>]*content=["']([^"']*)/i].map(re => (re.exec(r.body) || [])[1] || '').join(' | ').replace(/<[^>]+>/g, ' ');
+            if (!compSame(x.model || x.sku, head)) continue;   // pagina nu e chiar produsul nostru (alt model/variantă)
+            const p = compPrice(r.body); if (!p) { log.push('preț negăsit: ' + hit.url); break; }
+            const title = ((/<title[^>]*>([^<]*)/i.exec(r.body) || [])[1] || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+            c.items[x.id] = c.items[x.id] || {}; c.items[x.id][site.id] = { url: hit.url, price: p, at: Date.now(), title }; priced++;
+            if (priced % 25 === 0) saveComp(c);
+            break;
+          }
+        }
+        log.unshift(`${all.length} produse în harta site-ului, ${found} potriviri după cod, ${priced} prețuri citite (${pages} pagini, ${Math.round((Date.now() - t0) / 60000)} min)`);
+        c.log[site.id] = { at: Date.now(), ok: true, msg: log.slice(0, 40), found, priced };
+      } catch (e) { c.log[site.id] = { at: Date.now(), ok: false, msg: ['Eroare: ' + e.message] }; }
+      saveComp(c);
+    }
+    c.at = Date.now(); saveComp(c);
+  } finally { compBusy = false; compProg = null; }
+}
+function compTick() {
+  if (compBusy || process.env.COMPARE === '0') return;
+  const hm = new Date().toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false });
+  const c = loadComp(); if (hm < '02:00' || hm > '06:00' || Date.now() - (c.at || 0) < COMP_EVERY - 3 * 3600e3) return;
+  compRun().catch(e => console.error('[concurenta]', e.message));
+}
+async function handleCompare(req, res, pathname) {
+  const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
+  if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
+  if (pathname === '/ops/compare/run' && req.method === 'POST') { if (!compBusy) compRun(true).catch(e => console.error('[concurenta]', e.message)); return sendJson(res, 202, { running: true }); }
+  if (pathname === '/ops/compare/sites' && req.method === 'PUT') {
+    let b; try { b = JSON.parse((await readRaw(req, 256 * 1024)).toString('utf8') || '{}'); } catch { return sendJson(res, 400, { error: 'Date invalide' }); }
+    const sites = []; for (const s of (Array.isArray(b.sites) ? b.sites : []).slice(0, 12)) {
+      let base, maps; try { base = new URL(String(s.base)); maps = [].concat(s.sitemaps || []).slice(0, 5).map(x => new URL(String(x), base).href); } catch { return sendJson(res, 400, { error: 'Adresă invalidă: ' + String(s.base || '').slice(0, 80) }); }
+      if (base.protocol !== 'https:' || maps.some(x => !/^https:/.test(x))) return sendJson(res, 400, { error: 'Doar adrese https' });
+      if (!maps.length) maps = [new URL('/sitemap.xml', base).href];
+      const id = compKey(s.id || base.hostname.replace(/^www\./, '').split('.')[0]).slice(0, 30) || 'site';
+      sites.push({ id, name: String(s.name || base.hostname).slice(0, 40), base: base.origin, sitemaps: maps, on: s.on !== false });
+    }
+    const c = loadComp(); c.sites = sites; saveComp(c); return sendJson(res, 200, { sites });
+  }
+  if (req.method !== 'GET') return sendJson(res, 405, { error: 'Metodă nepermisă' });
+  const db = loadDb(); const owner = quoteOwner(db); const u = loadOps()[owner ? owner.username : ''] || {}; const cfg = shopCfgOf(u); const c = loadComp();
+  const rows = (u.catalog || []).filter(x => x.visible).map(x => ({ id: x.id, name: x.name, model: x.model || x.sku, brand: x.brand, cat: x.cat,
+    price: cfg.on && x.sell ? shopPrice(x, cfg) : (x.price || 0), inst: x.a2t && x.a2t.inst || 0, a2t: x.a2t && x.a2t.site || 0, comp: c.items[x.id] || {} }));
+  return sendJson(res, 200, { sites: c.sites, log: c.log, at: c.at || 0, running: compBusy, prog: compProg, rows });
+}
 async function handleFinance(req, res) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
   if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
@@ -5093,6 +5246,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/rec/play' && req.method === 'GET') return await handleRecPlay(req, res, parsed);
     if (pathname === '/rec/export' || pathname.startsWith('/rec/export/')) return await handleRecExport(req, res, parsed, pathname);
     if (pathname === '/clients-backup' && req.method === 'GET') return handleClientsBackup(req, res);
+    if (pathname === '/ops/compare' || pathname === '/ops/compare/run' || pathname === '/ops/compare/sites') return await handleCompare(req, res, pathname);
     if (pathname === '/ops/purchase' || pathname.startsWith('/ops/purchase/')) return await handlePurchase(req, res, pathname);
     if (pathname === '/ops' || pathname.startsWith('/ops/')) return await handleOps(req, res, pathname);
     if (pathname === '/analytics' || pathname === '/analytics/config') return await handleAnalytics(req, res, pathname, parsed);
