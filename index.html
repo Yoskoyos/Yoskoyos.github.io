@@ -9904,7 +9904,7 @@ bootAuth();
   // cât din TVA s-ar recupera la fiecare categorie dacă firma ar fi plătitoare (simplificat)
   const DED = { echip: 1, tel: 1, contab: 1, servicii: 1, comb: .5, auto: .5 };
   const RON_EUR = 5.1;   // doar dacă nu vine cursul BNR de la server
-  let F = null, fYear = String(new Date().getFullYear()), fCat = '', fQ = '';
+  let F = null, fYear = String(new Date().getFullYear()), fCat = '', fQ = '', fSup = '', supOf = null;
   const $ = s => document.querySelector(s);
   const lei = v => (Math.round(v) || 0).toLocaleString('ro-RO') + ' lei';
   const lei2 = v => (+v || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lei';
@@ -10025,6 +10025,14 @@ bootAuth();
     const n2c = {}; for (const x of F.tx) if (x.cui) n2c[x.n.toUpperCase().replace(/\s+/g, ' ').slice(0, 24)] = x.cui;
     const cl = {}; for (const x of sales) { const cui = x.cui || n2c[x.n.toUpperCase().replace(/\s+/g, ' ').slice(0, 24)] || ''; const n = x.n.replace(/\s+/g, ' ').replace(/^(AS(OCIATIA)?\.? ?(DE )?PROP(RIETARI(LOR)?)?\.?)\s*/i, 'Asoc. ').slice(0, 48) || '—'; const key = cui || n; cl[key] = cl[key] || { n, v: 0, c: 0 }; cl[key].v += x.a; cl[key].c++; }
     const topC = Object.values(cl).sort((a, b) => b.v - a.v).slice(0, 10), cmax = topC.length ? topC[0].v : 1;
+    // furnizori: plățile pe beneficiar (fără taxe, comisioane, excluse, bani dați înapoi)
+    const SUP_AL = [[/A2T|ATU ?TECH/, 'A2T (Atu Tech)'], [/TELESYSTEM/, 'Telesystem'], [/ROVISION/, 'Rovision'], [/VONMAG/, 'Vonmag'], [/EMAG/, 'eMAG'], [/ALTEX/, 'Altex'], [/DEDEMAN/, 'Dedeman'], [/ROMPETROL/, 'Rompetrol'], [/\bOMV\b|PETROM/, 'OMV Petrom'], [/LUKOIL/, 'Lukoil'], [/SOCAR/, 'Socar'], [/\bMOL\b/, 'MOL'], [/ORANGE/, 'Orange'], [/OUTLIER/, 'Outlier Accounting'], [/ANTHROPIC/, 'Anthropic'], [/HETZNER/, 'Hetzner']];
+    const supKey = x => { const raw = (x.n || x.det.split(' ').slice(0, 3).join(' ')).toUpperCase(); for (const [re, lab] of SUP_AL) if (re.test(raw + ' ' + x.det.toUpperCase().slice(0, 60))) return lab;
+      const k = raw.replace(/^[A-Z]{2,5}\*/, '').replace(/\b(S\.?\s?R\.?\s?L|S\.?\s?A)\b\.?/g, '').replace(/[^A-Z0-9ĂÂÎȘȚ ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+      return k ? k.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()) : '—'; };
+    const sp = {}; for (const x of out) { if (['taxe', 'banca', 'retur'].includes(C[x.k])) continue; const k = supKey(x); sp[k] = sp[k] || { n: k, v: 0, c: 0, first: x.d, last: x.d }; sp[k].v -= x.a; sp[k].c++; if (x.d < sp[k].first) sp[k].first = x.d; if (x.d > sp[k].last) sp[k].last = x.d; }
+    const topS = Object.values(sp).sort((a, b) => b.v - a.v).slice(0, 12), smax = topS.length ? topS[0].v : 1;
+    const dmy = d => d.split('-').reverse().join('.');
     // plafoane (anul curent sau anul ales)
     const py = fYear === 'all' ? String(new Date().getFullYear()) : fYear, pSales = F.tx.filter(x => x.d.startsWith(py) && kind(x) === 'in' && !['aport', 'restit'].includes(C[x.k])).reduce((s, x) => s + x.a, 0);
     const fxr = F.fx && (+py < new Date().getFullYear() ? F.fx.yearEnd && F.fx.yearEnd[py] : F.fx.day), eur = fxr ? fxr.rate : RON_EUR;
@@ -10035,7 +10043,7 @@ bootAuth();
     for (const x of out) { const f = DED[C[x.k]]; if (f) { const r = vatRate(x.d); vDed += -x.a * r / (1 + r) * f; } }
     const dedLines = Object.entries(DED).map(([c, f]) => { const v = out.filter(x => C[x.k] === c).reduce((s, x) => s - x.a, 0); return v ? `<div class="fi-kv"><span>${escapeHtml(FC[c][0])}${f < 1 ? ' (50%)' : ''}</span><b>${lei(v)}</b></div>` : ''; }).join('');
     // tranzacții
-    const q = fQ.trim().toLowerCase(), TL = T.filter(x => (!fCat || C[x.k] === fCat) && (!q || (x.n + ' ' + x.det + ' ' + x.a).toLowerCase().includes(q))).slice().reverse();
+    supOf = supKey; const q = fQ.trim().toLowerCase(), TL = T.filter(x => (!fCat || C[x.k] === fCat) && (!fSup || (x.a < 0 && supKey(x) === fSup)) && (!q || (x.n + ' ' + x.det + ' ' + x.a).toLowerCase().includes(q))).slice().reverse();
     const opt = c => Object.entries(FC).map(([k, v]) => `<option value="${k}"${k === c ? ' selected' : ''}>${escapeHtml(v[0])}</option>`).join('');
     box.innerHTML = `
       <div class="sd-kpi fi-kpi">
@@ -10050,6 +10058,7 @@ bootAuth();
         <div class="sd-box"><div class="sd-h">Unde se duc banii</div>${catList(out, -1)}</div>
         <div class="sd-box"><div class="sd-h">De unde vin banii</div>${catList(inc, 1)}</div>
         <div class="sd-box"><div class="sd-h">Cei mai mari clienți</div>${topC.map(c => `<div class="sd-row"><span>${escapeHtml(c.n)}<small>${c.c} plăți</small>${bar(c.v, cmax, '#16A34A')}</span><b class="fi-v">${lei(c.v)}</b></div>`).join('') || '<div class="cl-empty">—</div>'}</div>
+        <div class="sd-box"><div class="sd-h">Furnizori${fYear === 'all' ? ' — toată perioada' : ' — ' + fYear}</div>${topS.map(c => `<div class="sd-row sd-click" data-fsup="${escapeHtml(c.n)}"><span>${escapeHtml(c.n)}<small>${c.c === 1 ? '1 plată' : c.c + ' plăți'} · ${dmy(c.first)}${c.c > 1 ? ' – ' + dmy(c.last) : ''}</small>${bar(c.v, smax, '#F59E0B')}</span><b class="fi-v">${lei(c.v)}</b></div>`).join('') || '<div class="cl-empty">—</div>'}<small class="fi-note">Fără taxe, comisioane și bani dați înapoi. Apasă pe un furnizor ca să vezi plățile. Pentru anii dinainte de ${F.tx[0].d.slice(0, 4)}, importă și extrasele mai vechi.</small></div>
         <div class="sd-box"><div class="sd-h">Plafoane ${py}</div>
           ${pl('TVA — plafon 395.000 lei', pSales, 395000, 'Peste plafon firma devine obligatoriu plătitoare de TVA, din ziua depășirii.')}
           ${pl('Microîntreprindere — 100.000 €', pSales, 100000 * eur, `≈ ${lei(100000 * eur)} la ${fxNote}. Se verifică la cursul de la închiderea anului; contează pentru încadrarea la impozitul de 1% din anul următor (plus celelalte condiții).`)}
@@ -10069,7 +10078,7 @@ bootAuth();
         </div>
         <small class="fi-note">Estimare din extrase, cu ${fYear === '2025' || fYear === 'all' ? '19% până la 31.07.2025 și ' : ''}21% TVA. Nu ține cont de echipamentele pe care le vei cumpăra pentru magazin sau de clienții noi — e doar un punct de plecare pentru discuția cu contabilul.</small>
       </div>
-      <div class="sd-box"><div class="sd-h">Tranzacții <small class="fi-per">${TL.length} din ${T.length}</small></div>
+      <div class="sd-box"><div class="sd-h">Tranzacții <small class="fi-per">${TL.length} din ${T.length}${fSup ? ` · furnizor: ${escapeHtml(fSup)} · ${lei(-TL.reduce((s, x) => s + x.a, 0))} · <a href="#" id="fi-sup-x">arată tot</a>` : ''}</small></div>
         <div class="ct-tools"><input type="search" class="cl-search" id="fi-q" placeholder="Caută: nume, detalii, sumă…" value="${escapeHtml(fQ)}"><select class="cl-chip" id="fi-fc" style="padding-right:10px"><option value="">Toate categoriile</option>${opt(fCat)}</select></div>
         <div class="fi-tx">${TL.slice(0, 400).map(x => `<div class="fi-r"><span class="fi-d">${x.d.slice(8)}.${x.d.slice(5, 7)}${fYear === 'all' ? '.' + x.d.slice(2, 4) : ''}</span><span class="fi-n"><b>${escapeHtml(x.n || x.t)}</b><small>${escapeHtml(x.det.replace(/Referinta (interna|bancii|instant):? ?[\w-]+/gi, '').replace(/Nr\. Card:.*?Autorizare: ?\d+/i, '').slice(0, 110))}</small></span><select class="fi-sel${F.cats && F.cats[x.k] ? ' fi-man' : ''}" data-k="${escapeHtml(x.k)}" aria-label="Categorie">${opt(C[x.k])}</select><b class="fi-a ${x.a > 0 ? 'in' : 'out'}">${x.a > 0 ? '+' : '−'}${lei2(Math.abs(x.a)).replace(' lei', '')}</b></div>`).join('') || '<div class="cl-empty">Nimic găsit.</div>'}${TL.length > 400 ? '<div class="cl-empty">Se arată primele 400 — caută sau filtrează.</div>' : ''}</div>
         <small class="fi-note">Schimbă categoria dacă e greșită: alegerea ta se păstrează și la importurile următoare.</small>
@@ -10078,14 +10087,16 @@ bootAuth();
   }
 
   document.addEventListener('click', async e => {
-    const c = e.target.closest('#panel-fin [data-fcat]'); if (c) { fCat = c.dataset.fcat; render(); setTimeout(() => { const t = $('#fi-q'); if (t) t.closest('.sd-box').scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
+    const sx = e.target.closest('#panel-fin [data-fsup]'); if (sx) { fCat = ''; fSup = sx.dataset.fsup; fQ = ''; render(); setTimeout(() => { const t = $('#fi-q'); if (t) t.closest('.sd-box').scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
+    const c = e.target.closest('#panel-fin [data-fcat]'); if (c) { fSup = ''; fCat = c.dataset.fcat; render(); setTimeout(() => { const t = $('#fi-q'); if (t) t.closest('.sd-box').scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
+    if (e.target.id === 'fi-sup-x') { e.preventDefault(); fSup = ''; render(); return; }
     if (e.target.id === 'fi-del') { e.preventDefault();
       if (!(await confirmDialog({ title: 'Ștergi toate datele financiare?', html: 'Se șterg de pe server toate tranzacțiile importate și categoriile alese de tine. Extrasele din bancă nu sunt afectate.', okLabel: 'Șterge' }))) return;
       try { F = await clApi('/finance', { method: 'DELETE' }); render(); toast('Datele financiare au fost șterse', 'ok'); } catch (er) { toast(er.message, 'err'); } }
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'fi-year') { fYear = e.target.value; render(); }
-    else if (e.target.id === 'fi-fc') { fCat = e.target.value; render(); }
+    else if (e.target.id === 'fi-fc') { fCat = e.target.value; fSup = ''; render(); }
     else if (e.target.id === 'fi-file') { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) importFiles(fl); }
     else if (e.target.classList && e.target.classList.contains('fi-sel')) { F.cats = F.cats || {}; F.cats[e.target.dataset.k] = e.target.value; save(); }
   });
