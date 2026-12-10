@@ -2684,13 +2684,14 @@ async function compSitemap(site, log) {   // toate adresele de produs din hărț
   return [...urls].filter(x => !/\/filtreactive\/|\?|\/blog\//i.test(x));
 }
 let compBusy = false, compProg = null;
-async function compRun(force) {
+function compSave(c) { const cur = loadComp(); c.sites = cur.sites; saveComp(c); }   // păstrează lista de site-uri salvată între timp din aplicație
+async function compRun(force, force2) {
   if (compBusy) return; compBusy = true;
   const db = loadDb(); const owner = quoteOwner(db); const uname = owner ? owner.username : '';
   const c = loadComp(); const u = loadOps()[uname] || {};
   const mine = (u.catalog || []).filter(x => x.visible && x.sell !== false && (x.model || x.sku));
   try {
-    for (const site of c.sites.filter(s => s.on !== false)) {
+    for (const site of c.sites.filter(s => s.on !== false && (!force2 || !(c.log[s.id] || {}).at))) {
       const log = []; const t0 = Date.now(); let pages = 0, found = 0, priced = 0;
       compProg = { site: site.name, done: 0, total: 0 };
       try {
@@ -2719,17 +2720,19 @@ async function compRun(force) {
             const p = compPrice(r.body); if (!p) { log.push('preț negăsit: ' + hit.url); break; }
             const title = ((/<title[^>]*>([^<]*)/i.exec(r.body) || [])[1] || '').replace(/\s+/g, ' ').trim().slice(0, 160);
             c.items[x.id] = c.items[x.id] || {}; c.items[x.id][site.id] = { url: hit.url, price: p, at: Date.now(), title }; priced++;
-            if (priced % 25 === 0) saveComp(c);
+            if (priced % 25 === 0) compSave(c);
             break;
           }
         }
         log.unshift(`${all.length} produse în harta site-ului, ${found} potriviri după cod, ${priced} prețuri citite (${pages} pagini, ${Math.round((Date.now() - t0) / 60000)} min)`);
         c.log[site.id] = { at: Date.now(), ok: true, msg: log.slice(0, 40), found, priced };
       } catch (e) { c.log[site.id] = { at: Date.now(), ok: false, msg: ['Eroare: ' + e.message] }; }
-      saveComp(c);
+      compSave(c);
     }
-    c.at = Date.now(); saveComp(c);
+    c.at = Date.now(); compSave(c);
   } finally { compBusy = false; compProg = null; }
+  const fresh = loadComp().sites.filter(s => s.on !== false && !(loadComp().log[s.id] || {}).at);   // site-uri adăugate în timpul verificării
+  if (fresh.length && !force2) return compRun(force, true);
 }
 function compTick() {
   if (compBusy || process.env.COMPARE === '0') return;
