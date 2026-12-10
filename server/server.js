@@ -21,6 +21,7 @@
 // v4.5: clienți — furnizor echipamente + documente de garanție (PDF/JPG/PNG), câmp `kind` la fișiere.
 // v4.4: GET /company?cui= — datele firmei din serviciul public ANAF (PlatitorTvaRest v9), pt. completarea fișei clientului.
 // v4.3: evidență clienți (clients.json) + contracte PDF stocate pe VPS în contracts/ (nu în GitHub).
+// v14.7: prețul de instalator A2T din grupul de clienți al contului (2, apoi 8), nu minimul tuturor grupurilor.
 // v14.6: cursul BNR citit întâi din feedul curs.bnr.ro, apoi din www.bnr.ro.
 // v14.5: /finance întoarce și cursul BNR EUR (al zilei + de la închiderea fiecărui an), pentru plafonul de micro.
 // v14.4: /finance (GET/PUT/DELETE, doar admin) — tranzacțiile importate din extrasele bancare, în finance.json (doar pe server).
@@ -57,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.6;
+const VERSION_NUM    = 14.7;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1836,7 +1837,11 @@ async function a2tTick(db) {
 /* ═════════════ Magazin online (pagina Echipamente de pe supraveghere24h.ro) ═════════════
    Preț pe site = preț fix (dacă e pus) sau prețul public A2T (cu TVA) × (1 + adaos%), rotunjit în sus la leu. Firma nu e plătitoare de TVA → prețul afișat e prețul final.
    Prețul și stocul A2T se actualizează zilnic. Comenzile: ops[<proprietar>].orders, numerotate CMD-<n>. */
-const a2tInst = (s, site) => { const t = (s.tier_prices || []).map(x => +x.value).filter(v => v > 0 && v <= site); return t.length ? Math.round(Math.min(...t) * 100) / 100 : site; };
+// v14.7: prețul de instalator = prețul grupului de clienți al contului YCA la A2T (grupul 2, ca rezervă 8), nu cel mai mic preț din listă
+// (grupurile 4/9/14 sunt parteneri cu discount mai mare — ex. ARD323-W2: grup 2 = 107 lei, grup 14 = 89 lei; contul YCA vede 107)
+const A2T_GROUPS = String(process.env.A2T_GROUPS || '2,8').split(',').map(Number).filter(Boolean);
+function a2tTier(s) { const t = (s.tier_prices || []).filter(x => +x.value > 0); for (const g of A2T_GROUPS) { const m = t.filter(x => +x.customer_group_id === g && (+x.qty || 1) <= 1); if (m.length) return Math.min(...m.map(x => +x.value)); } return 0; }
+const a2tInst = (s, site) => { const v = a2tTier(s); return v > 0 && v <= site ? Math.round(v * 100) / 100 : site; };
 const SHOP_DEF = { on: false, base: 'inst', markup: 20, ship: 25, freeOver: 1000, pickup: false, cod: true, op: true, card: false, codFee: 0, note: '' };
 const shopCfgOf = u => ({ ...SHOP_DEF, ...(u.shopCfg || {}) });
 const skuKey = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -3274,8 +3279,8 @@ function a2tSearch(q, size) {
       const ch = []; r.on('data', d => ch.push(d));
       r.on('end', () => { try { const j = JSON.parse(Buffer.concat(ch).toString('utf8'));
         resolve(((j.hits && j.hits.hits) || []).map(h => h._source).filter(s => s && (s.final_price || s.price) > 0).map(s => {
-          const tiers = (s.tier_prices || []).map(t => +t.value).filter(v => v > 0);
-          return { produs: s.name, cod: s.sku, pret_public_lei_cu_tva: +(s.final_price || s.price), pret_instalator_lei_cu_tva: tiers.length ? Math.min(...tiers) : null,
+          const tv = a2tTier(s);
+          return { produs: s.name, cod: s.sku, pret_public_lei_cu_tva: +(s.final_price || s.price), pret_instalator_lei_cu_tva: tv || null,
             in_stoc: !!(s.stock && s.stock.is_in_stock && s.stock.qty > 0), bucati_stoc: s.stock ? s.stock.qty : null, link: 'https://www.a2t.ro/' + (s.url_path || '') };
         }).sort((a, b) => a.pret_public_lei_cu_tva - b.pret_public_lei_cu_tva)); } catch { resolve([]); } });
     });
