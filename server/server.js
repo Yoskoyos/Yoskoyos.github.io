@@ -2737,7 +2737,7 @@ async function compRun(force, force2, only) {
 function compTick() {
   if (compBusy || process.env.COMPARE === '0') return;
   const hm = new Date().toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false });
-  const c = loadComp(); if (hm < '02:00' || hm > '06:00' || Date.now() - (c.at || 0) < COMP_EVERY - 3 * 3600e3) return;
+  const c = loadComp(); const every = (+c.every || 3) * 864e5; if (hm < '02:00' || hm > '06:00' || Date.now() - (c.at || 0) < every - 6 * 3600e3) return;
   compRun().catch(e => console.error('[concurenta]', e.message));
 }
 async function handleCompare(req, res, pathname) {
@@ -2759,13 +2759,13 @@ async function handleCompare(req, res, pathname) {
       const id = compKey(s.id || base.hostname.replace(/^www\./, '').split('.')[0]).slice(0, 30) || 'site';
       sites.push({ id, name: String(s.name || base.hostname).slice(0, 40), base: base.origin, sitemaps: maps, on: s.on !== false });
     }
-    const c = loadComp(); c.sites = sites; saveComp(c); return sendJson(res, 200, { sites });
+    const c = loadComp(); c.sites = sites; if ([1, 2, 3, 7].includes(+b.every)) c.every = +b.every; saveComp(c); return sendJson(res, 200, { sites, every: c.every || 3 });
   }
   if (req.method !== 'GET') return sendJson(res, 405, { error: 'Metodă nepermisă' });
   const db = loadDb(); const owner = quoteOwner(db); const u = loadOps()[owner ? owner.username : ''] || {}; const cfg = shopCfgOf(u); const c = loadComp();
   const rows = (u.catalog || []).filter(x => x.visible).map(x => ({ id: x.id, name: x.name, model: x.model || x.sku, brand: x.brand, cat: x.cat,
     price: cfg.on && x.sell ? shopPrice(x, cfg) : (x.price || 0), inst: x.a2t && x.a2t.inst || 0, a2t: x.a2t && x.a2t.site || 0, comp: c.items[x.id] || {} }));
-  return sendJson(res, 200, { sites: c.sites, log: c.log, at: c.at || 0, running: compBusy, prog: compProg, rows });
+  return sendJson(res, 200, { sites: c.sites, every: +c.every || 3, log: c.log, at: c.at || 0, running: compBusy, prog: compProg, rows });
 }
 async function handleFinance(req, res) {
   const ctx = requireUser(req, res, 'admin'); if (!ctx) return;
