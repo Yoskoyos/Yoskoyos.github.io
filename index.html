@@ -704,6 +704,32 @@ select.qpill option{background:var(--bg-1,#fff);color:var(--fg-1,#111)}
   .cp-srow{grid-template-columns:1fr}.cp-srow-a{justify-content:space-between}
 }
 @media(max-width:520px){.cp-hd{align-items:flex-start}.cp-acts{width:100%}.cp-acts .cp-btn{flex:1}.cp-kpi b{font-size:21px}}
+/* Magazin — același stil pe toate sub-paginile (Panou, Produse, Comenzi, Concurență) */
+#ct-view-dash>.section,#ct-view-site>.section,#ct-view-orders>.section{display:flex;flex-direction:column;gap:14px}
+.cp-kpis5{grid-template-columns:repeat(5,1fr)}
+.cp-acts-wrap{flex-wrap:wrap;justify-content:flex-end}
+.cp-acts-wrap .cp-btn{padding:9px 13px;font-size:13.5px}.cp-acts-wrap .cp-btn svg{flex-shrink:0}
+.cp-hd-t p a{color:inherit;text-decoration:underline}.cp-hd-t p{max-width:640px;line-height:1.45}
+.ct-tools{margin:0!important}
+.ct-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ct-bar:empty{display:none}
+.ct-barc{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg-1);font-size:13px;font-weight:600;color:var(--fg-2);cursor:pointer}
+.ct-barc input[type=checkbox]{width:17px;height:17px;accent-color:#16A34A}.ct-barc select{border:0;background:transparent;font:inherit;color:var(--fg);font-weight:700;cursor:pointer}
+.ct-barn{margin-left:auto;font-size:12.5px;color:var(--fg-3)}
+#ct-list .cl-card,#or-list .cl-card{border-radius:14px;padding:12px 14px;transition:transform .15s,box-shadow .15s,border-color .15s}
+#ct-list .cl-card:hover,#or-list .cl-card:hover{transform:translateY(-1px);box-shadow:0 10px 24px -18px rgba(0,0,0,.5);border-color:rgba(245,161,0,.5)}
+#ct-list .cl-card img{width:60px!important;height:60px!important;border-radius:12px!important}
+#or-list .cl-card{padding:14px 16px}#or-list .cl-name{font-size:14.5px}#or-list .cl-card b{font-size:15.5px}
+.or-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.or-tools #or-q{flex:1;min-width:200px}.or-tools .seg{margin:0}
+.sd-kpi{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0}
+.sd-k{background:var(--bg-1);border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;transition:transform .15s,border-color .15s}
+.sd-k b{font-size:22px}.sd-k.sd-click:hover{transform:translateY(-1px);border-color:#F5A100}
+.sd-grid{gap:14px}.sd-box{background:var(--bg-1);border-radius:16px;padding:14px 16px}
+.sd-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--fg-3);margin-bottom:8px}
+.sd-row{padding:10px 8px}
+@media(max-width:900px){.cp-kpis5{grid-template-columns:repeat(2,1fr)}.cp-kpis5 .cp-kpi:first-child{grid-column:1/-1}}
+@media(max-width:620px){.panel .seg#shop-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box;overflow:visible}.panel .seg#shop-seg button{justify-content:center;padding:9px 2px;font-size:12.5px;white-space:nowrap;min-width:0}.panel .seg#shop-seg .cnt{margin-left:2px}.sd-kpi .sd-k:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:620px){.cp-acts-wrap{display:grid;grid-template-columns:1fr 1fr;width:100%}.cp-acts-wrap .cp-btn{width:100%}.cp-acts-wrap .cp-btn.pri{grid-column:1/-1}.ct-barn{margin-left:0;width:100%}.or-tools .seg{width:100%}}
+
 
 #cdoc-modal .modal{max-width:560px}
 #cdoc-modal .modal-body{max-height:74vh}
@@ -2104,32 +2130,30 @@ html,body{overflow-x:hidden}
       <div class="seg" role="tablist" id="shop-seg"><button type="button" data-cv="dash">Panou</button><button type="button" class="on" data-cv="site">Produse</button><button type="button" data-cv="orders">Comenzi <span class="cnt" id="or-badge" hidden></span></button><button type="button" data-cv="comp">Concurență</button></div>
       <div id="ct-view-dash" hidden>
       <div class="section">
-        <div class="section-hdr"><div class="section-title sec-t">Panou magazin</div><div class="section-action" id="sd-site" style="margin-left:auto">Vezi magazinul pe site ↗</div></div>
-        <div id="sd-shopst" class="cm-hint" style="margin-bottom:12px"></div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v4H3z"/><path d="M5 7v13h14V7"/><path d="M9 12h6"/></svg></span><div><h2>Panou magazin</h2><p id="sd-shopst"></p></div></div>
+          <div class="cp-acts"><button type="button" class="cp-btn" id="sd-site">Vezi magazinul pe site ↗</button></div>
+        </div>
         <div class="sd-kpi" id="sd-kpi"></div>
         <div class="sd-grid">
           <div class="sd-box"><div class="sd-h">De rezolvat</div><div id="sd-todo"></div></div>
           <div class="sd-box"><div class="sd-h">Cele mai vândute <span class="cm-hint">(ultimele 90 de zile)</span></div><div id="sd-top"></div></div>
         </div>
-        <div class="sd-box" style="margin-top:12px"><div class="sd-h">Ultimele comenzi</div><div id="sd-last"></div></div>
+        <div class="sd-box"><div class="sd-h">Ultimele comenzi</div><div id="sd-last"></div></div>
       </div>
       </div>
       <div id="ct-view-site">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span><span>Produse pe site</span></div>
-          <div class="section-action" id="ct-inv-btn" style="margin-left:auto" title="Încarcă factura de la furnizor: produsele intră în stoc și, dacă sunt noi, aici"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Factură furnizor</div>
-          <div class="section-action" id="ct-a2t-btn" title="Caută produse pe A2T și adaugă-le aici, cu caracteristici, preț și stoc"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Din A2T</div>
-          <div class="section-action" id="ct-photo-btn" title="Caută pozele produselor care nu au poză: întâi la producător (Hikvision, HiLook), apoi pe A2T">Poze lipsă</div>
-          <div class="section-action" id="ct-gal-btn" title="Adaugă la produse și celelalte poze din galeria A2T (maxim 6 pe produs)">Mai multe poze</div>
-          <div class="section-action" id="ct-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Echipament nou</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span><div><h2>Produse pe site</h2><p>Ce bifezi „Pe site” apare pe pagina <a href="https://supraveghere24h.ro/echipamente.html" target="_blank" rel="noopener">supraveghere24h.ro/echipamente</a>, în ordinea de aici, cu poză și caracteristici. Ce bifezi și „Se vinde pe site” apare cu preț și buton „Adaugă în coș” (când magazinul e pornit, din Comenzi → Setări magazin). Cantitățile din stoc și costurile nu apar pe site.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn pri" id="ct-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Echipament nou</button><button type="button" class="cp-btn" id="ct-a2t-btn" title="Caută produse pe A2T și adaugă-le aici, cu caracteristici, preț și stoc"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Din A2T</button><button type="button" class="cp-btn" id="ct-inv-btn" title="Încarcă factura de la furnizor: produsele intră în stoc și, dacă sunt noi, aici"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Factură furnizor</button><button type="button" class="cp-btn" id="ct-photo-btn" title="Caută pozele produselor care nu au poză: întâi la producător (Hikvision, HiLook), apoi pe A2T">Poze lipsă</button><button type="button" class="cp-btn" id="ct-gal-btn" title="Adaugă la produse și celelalte poze din galeria A2T (maxim 6 pe produs)">Mai multe poze</button></div>
         </div>
-        <div class="cm-hint" style="margin-bottom:12px">Ce bifezi „Pe site” apare pe pagina <a href="https://supraveghere24h.ro/echipamente.html" target="_blank" rel="noopener">supraveghere24h.ro/echipamente</a>, în ordinea de aici, cu poză și caracteristici. Ce bifezi și „Se vinde pe site” apare cu preț și buton „Adaugă în coș” (când magazinul e pornit, din Comenzi → Setări magazin). Cantitățile din stoc și costurile nu apar pe site.</div>
-        <div class="qt-stats" id="ct-stats"></div>
+        <div class="cp-kpis cp-kpis5" id="ct-stats" role="tablist" aria-label="Filtru produse"></div>
         <div class="cl-tools ct-tools"><input type="search" class="cl-search" id="ct-q" placeholder="Caută: denumire, marcă, cod…" autocomplete="off">
           <select class="cl-chip" id="ct-fcat" aria-label="Categoria"><option value="">Toate categoriile</option></select>
           <select class="cl-chip" id="ct-fsub" aria-label="Tipul" hidden></select>
           <select class="cl-chip" id="ct-fst" aria-label="Starea"><option value="">Toate</option><option value="on">Pe site</option><option value="off">Ascunse</option><option value="sell">De vânzare</option><option value="noprice">Fără preț</option><option value="nophoto">Fără poză</option><option value="disc">Cu reducere</option><option value="a2tout">Epuizate la A2T</option></select></div>
+        <div class="ct-bar" id="ct-bar"></div>
         <div id="ct-bulk" hidden style="position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 10px;border-radius:12px;background:var(--fg);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.18)">
           <b id="ct-bulk-n" style="margin-right:auto">0 selectate</b>
           <button type="button" class="btn" data-bulk="show" style="background:#16A34A;color:#fff;border:0;white-space:nowrap">Arată pe site</button>
@@ -2141,13 +2165,12 @@ html,body{overflow-x:hidden}
       </div>
       <div id="ct-view-orders" hidden>
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#F59E0B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L22 7H6"/></svg></span><span>Comenzi din magazinul online</span></div>
-          <div class="section-action" id="or-cfg-btn" style="margin-left:auto"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setări magazin</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#F59E0B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L22 7H6"/></svg></span><div><h2>Comenzi din magazinul online</h2><p id="or-shopst"></p></div></div>
+          <div class="cp-acts"><button type="button" class="cp-btn" id="or-cfg-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setări magazin</button></div>
         </div>
-        <div id="or-shopst" class="cm-hint" style="margin-bottom:12px"></div>
-        <div class="qt-stats" id="or-stats"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input class="cl-chip" id="or-q" type="search" placeholder="Caută: nume, telefon, CMD-…" aria-label="Caută comenzi" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtrează după stare" id="or-fst"><button type="button" class="on" data-st="">Toate</button><button type="button" data-st="noua">Noi</button><button type="button" data-st="lucru">În lucru</button><button type="button" data-st="livrata">Livrate</button><button type="button" data-st="anulata">Anulate</button></div></div>
+        <div class="cp-kpis" id="or-stats" role="tablist" aria-label="Filtru comenzi"></div>
+        <div class="or-tools"><input class="cl-chip" id="or-q" type="search" placeholder="Caută: nume, telefon, CMD-…" aria-label="Caută comenzi" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtrează după stare" id="or-fst"><button type="button" class="on" data-st="">Toate</button><button type="button" data-st="noua">Noi</button><button type="button" data-st="lucru">În lucru</button><button type="button" data-st="livrata">Livrate</button><button type="button" data-st="anulata">Anulate</button></div></div>
         <div class="cl-list" id="or-list"><div class="cl-empty">Se încarcă…</div></div>
       </div>
       </div>
@@ -7484,7 +7507,9 @@ function renderCatalog() {
   const vis = L.filter(x => x.visible).length;
   const skuN = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const stk = {}, stId = {}; for (const st of ops.stock || []) { const k = skuN(st.model); if (k) { stk[k] = (stk[k] || 0) + (st.qty || 0); if (!stId[k]) stId[k] = st.id; } }
   const stOf = x => { const k = skuN(x.model); return k && k in stk ? stk[k] : null; };
-  qs('#ct-stats').innerHTML = [[L.length, 'echipamente'], [vis, 'pe site'], [L.length - vis, 'ascunse'], [L.filter(x => !ctPhoto(x)).length, 'fără poză'], [L.filter(x => stOf(x) > 0).length, 'în stoc']].map(([n, l]) => `<div class="qt-stat"><b>${n}</b> ${l}</div>`).join('');
+  const fstV = (qs('#ct-fst') || {}).value || '';
+  qs('#ct-stats').innerHTML = [[L.length, 'toate produsele', '', ''], [vis, 'pe site', 'on', 'down'], [L.length - vis, 'ascunse', 'off', ''], [L.filter(x => !ctPhoto(x)).length, 'fără poză', 'nophoto', 'up'], [L.filter(x => x.visible && x.sell && !ctFinal(x)).length, 'fără preț', 'noprice', 'up']].map(([n, l, f, c]) => `<button type="button" role="tab" class="cp-kpi ${n && c ? c : ''} ${fstV === f ? 'on' : ''}" aria-selected="${fstV === f}" data-ctf="${f}"><b>${n}</b><span>${l}</span></button>`).join('');
+  const bar = qs('#ct-bar'); if (bar) bar.innerHTML = '';
   if (!L.length) { list.innerHTML = '<div class="cl-empty">Nu ai adăugat încă echipamente.<br>Apasă „Echipament nou”, pune poza și caracteristicile, apoi bifează „Arată pe site”.</div>'; return; }
   let ctSort = 'stock'; try { ctSort = localStorage.getItem('yca_ct_sort') || 'stock'; } catch {}
   const pos = new Map(L.map((x, k) => [x.id, k]));
@@ -7492,10 +7517,10 @@ function renderCatalog() {
   const D0 = ctSort === 'stock' ? L.slice().sort((a2, b2) => ((stOf(b2) || 0) > 0) - ((stOf(a2) || 0) > 0) || (stOf(b2) || 0) - (stOf(a2) || 0) || pos.get(a2.id) - pos.get(b2.id)) : L;
   const D = D0.filter(ctPass);
   if (!D.length) { list.innerHTML = '<div class="cl-empty">Niciun produs pentru filtrele alese.</div>'; return; }
-  qs('#ct-stats').innerHTML += `<label class="qt-stat ct-sort" style="margin-left:auto;cursor:pointer">Ordine: <select id="ct-sort" style="border:0;background:transparent;font:inherit;color:var(--fg);font-weight:700;cursor:pointer"><option value="stock" ${ctSort === 'stock' ? 'selected' : ''}>în stoc primele</option><option value="site" ${ctSort === 'site' ? 'selected' : ''}>ca pe site</option></select></label>`;
+  qs('#ct-bar').innerHTML += `<label class="ct-barc ct-sort">Ordine: <select id="ct-sort" style="border:0;background:transparent;font:inherit;color:var(--fg);font-weight:700;cursor:pointer"><option value="stock" ${ctSort === 'stock' ? 'selected' : ''}>în stoc primele</option><option value="site" ${ctSort === 'site' ? 'selected' : ''}>ca pe site</option></select></label>`;
   for (const id of [...ctSel]) if (!L.some(x => x.id === id)) ctSel.delete(id);
   const allSel = D.length && D.every(x => ctSel.has(x.id));
-  qs('#ct-stats').innerHTML += `<label class="qt-stat" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="ct-selall" ${allSel ? 'checked' : ''} style="width:18px;height:18px;accent-color:#16A34A">Selectează toate (${D.length})</label>`;
+  qs('#ct-bar').innerHTML = `<label class="ct-barc"><input type="checkbox" id="ct-selall" ${allSel ? 'checked' : ''} style="width:18px;height:18px;accent-color:#16A34A">Selectează toate (${D.length})</label>` + qs('#ct-bar').innerHTML + `<span class="ct-barn">${D.length} ${D.length === 1 ? 'produs afișat' : 'produse afișate'}</span>`;
   ctBulkUi(); window._ctD = D;
   list.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px">${D.map((x) => { const ph = ctPhoto(x), i = pos.get(x.id);
     return `<div class="cl-card" role="button" tabindex="0" data-ctid="${escapeHtml(x.id)}" style="align-items:center${ctSel.has(x.id) ? ';outline:2px solid #16A34A;outline-offset:-2px' : ''}">
@@ -7545,7 +7570,8 @@ async function ctmSave(stay) {
 }
 qs('#ct-add-btn').addEventListener('click', () => openCatalogModal(null));
 function ctBulkUi() { const b = qs('#ct-bulk'); if (!b) return; b.hidden = !ctSel.size; b.style.display = ctSel.size ? 'flex' : 'none'; qs('#ct-bulk-n').textContent = ctSel.size + (ctSel.size === 1 ? ' selectat' : ' selectate'); }
-qs('#ct-stats').addEventListener('change', e => { if (e.target.id !== 'ct-selall') return; const D = window._ctD || []; if (e.target.checked) D.forEach(x => ctSel.add(x.id)); else D.forEach(x => ctSel.delete(x.id)); renderCatalog(); });
+qs('#ct-stats').addEventListener('click', e => { const k = e.target.closest('[data-ctf]'); if (!k) return; const f = qs('#ct-fst'); if (f) { f.value = k.dataset.ctf; f.dispatchEvent(new Event('change')); } });
+qs('#ct-bar').addEventListener('change', e => { if (e.target.id !== 'ct-selall') return; const D = window._ctD || []; if (e.target.checked) D.forEach(x => ctSel.add(x.id)); else D.forEach(x => ctSel.delete(x.id)); renderCatalog(); });
 qs('#ct-bulk').addEventListener('click', async e => {
   const b = e.target.closest('[data-bulk]'); if (!b) return; const act = b.dataset.bulk;
   if (act === 'clear') { ctSel.clear(); renderCatalog(); return; }
@@ -7642,7 +7668,9 @@ function renderOrders() {
     : `<span style="color:var(--warn);font-weight:700">● Magazinul e oprit</span> — pe site produsele apar fără prețuri. Pornește-l din „Setări magazin”. ${selling.length ? `(${selling.length} produse bifate „Se vinde pe site”)` : 'Bifează întâi „Se vinde pe site” la echipamentele pe care vrei să le vinzi.'}`;
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
   const okL = L.filter(o => o.status !== 'anulata'), mL = okL.filter(o => o.at >= month.getTime());
-  qs('#or-stats').innerHTML = [[nNew, 'noi'], [L.filter(o => ['confirmata', 'expediata'].includes(o.status)).length, 'în lucru'], [mL.length, 'luna aceasta'], [fmtLei(mL.reduce((t, o) => t + o.total, 0)), 'vânzări luna aceasta']].map(([n, l]) => `<div class="qt-stat"><b>${n}</b> ${l}</div>`).join('');
+  const fOn = (document.querySelector('#or-fst button.on') || { dataset: { st: '' } }).dataset.st;
+  qs('#or-stats').innerHTML = [[nNew, 'comenzi noi', 'noua', 'up'], [L.filter(o => ['confirmata', 'expediata'].includes(o.status)).length, 'în lucru', 'lucru', ''], [L.filter(o => o.status === 'livrata').length, 'livrate', 'livrata', 'down'], [L.length, 'toate comenzile', '', '']].map(([n, l, f, c]) => `<button type="button" role="tab" class="cp-kpi ${n && c ? c : ''} ${fOn === f ? 'on' : ''}" aria-selected="${fOn === f}" data-orf="${f}"><b>${n}</b><span>${l}</span></button>`).join('') +
+    `<div class="cp-avg"><span>Vânzări luna aceasta</span><b>${fmtLei(mL.reduce((t, o) => t + o.total, 0))}</b><small>${mL.length} ${mL.length === 1 ? 'comandă' : 'comenzi'}</small></div>`;
   if (!L.length) { list.innerHTML = '<div class="cl-empty">Nu ai primit încă nicio comandă.<br>Când cineva comandă de pe site, primești notificare și comanda apare aici.</div>'; return; }
   const fq = ((qs('#or-q') || {}).value || '').trim().toLowerCase(), fst = (document.querySelector('#or-fst button.on') || {}).dataset ? document.querySelector('#or-fst button.on').dataset.st : '';
   const LF = L.filter(o => (!fst || (fst === 'lucru' ? ['confirmata', 'expediata'].includes(o.status) : o.status === fst)) && (!fq || ['cmd-' + o.no, o.c.name, o.c.phone, o.c.email, o.c.company, o.c.city, o.awb].join(' ').toLowerCase().includes(fq)))
@@ -7655,6 +7683,7 @@ function renderOrders() {
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0"><b style="white-space:nowrap">${fmtLei(o.total)}</b><span class="qpill ${st[1]}">${st[0]}</span></div></div>`; }).join('')}</div>`;
 }
 qs('#or-q').addEventListener('input', renderOrders);
+qs('#or-stats').addEventListener('click', e => { const k = e.target.closest('[data-orf]'); if (!k) return; document.querySelectorAll('#or-fst button').forEach(b => b.classList.toggle('on', b.dataset.st === k.dataset.orf)); renderOrders(); });
 qs('#or-fst').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (!b) return; document.querySelectorAll('#or-fst button').forEach(x => x.classList.toggle('on', x === b)); renderOrders(); });
 
 /* ── Concurență: prețurile mele vs. alte magazine (citite de server, noaptea) ── */
