@@ -1691,6 +1691,7 @@ function cleanOp(coll, b, prev) {
       disc: Math.min(70, Math.max(0, Math.round(num(b.disc)))), discUntil: ymd(b.discUntil),
       discStart: Math.round(num(b.disc)) > 0 ? (prev && prev.disc > 0 && prev.discStart && (!prev.discUntil || prev.discUntil >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) ? prev.discStart : new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) : '',
       ph: prev && Array.isArray(prev.ph) ? prev.ph : [],
+      ...(prev && prev.autoRef ? { autoRef: prev.autoRef, autoStart: prev.autoStart } : {}),
       a2t: prev && prev.a2t && (str(b.sku, 60).trim() || str(b.model, 120)) === (prev.sku || prev.model) ? prev.a2t : null };
   }
   if (coll === 'stock') {
@@ -1858,7 +1859,19 @@ const discOn = x => x.disc > 0 && (!x.discUntil || x.discUntil >= todayBuc());
 function shopPrice(x, cfg) { const b = shopBase(x, cfg); return b && discOn(x) ? Math.ceil(b * (1 - x.disc / 100)) : b; }
 /* Prețul tăiat (OG 99/2000 art. 18^1): cel mai mic preț practicat pe site în cele 30 de zile dinaintea reducerii.
    Istoricul (x.ph = [{d, p}]) se scrie zilnic cu prețul de vânzare, doar cât timp magazinul e pornit. Fără istoric → fără preț tăiat. */
+/* Promoție automată: când prețul meu scade (de ex. A2T are promoție la prețul de instalator) cu cel puțin AUTO_MIN% sub cel mai mic
+   preț practicat în ultimele 30 de zile, apare singură eticheta de reducere, cu prețul tăiat = acel minim din 30 de zile (legal, OG 99/2000 art. 18^1).
+   Dispare singură când prețul revine. Nu folosim PRP-ul producătorului ca preț tăiat (ar fi reducere falsă). */
+const AUTO_MIN = 5, AUTO_HIST = 7;
+function shopAuto(x, p, d) {   // se apelează zilnic din shopRecord, ÎNAINTE de a scrie prețul de azi în istoric
+  if (discOn(x)) { if (x.autoRef) { delete x.autoRef; delete x.autoStart; } return; }
+  if (x.autoRef) { if (p < x.autoRef) return; delete x.autoRef; delete x.autoStart; }   // promoția continuă / s-a terminat
+  const from = new Date(d + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 30); const f = from.toISOString().slice(0, 10);
+  const L = (x.ph || []).filter(h => h.d >= f && h.d < d); if (L.length < AUTO_HIST) return;   // prea puțin istoric → fără etichetă
+  const ref = Math.min(...L.map(h => h.p)); if (p <= ref * (1 - AUTO_MIN / 100)) { x.autoRef = ref; x.autoStart = d; }
+}
 function shopRef(x, cfg) {
+  if (!discOn(x) && x.autoRef) { const p = shopPrice(x, cfg); return p && p < x.autoRef ? x.autoRef : 0; }
   if (!discOn(x) || !x.discStart) return 0;
   const from = new Date(x.discStart + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 30); const f = from.toISOString().slice(0, 10);
   const L = (x.ph || []).filter(h => h.d >= f && h.d < x.discStart).map(h => h.p); if (!L.length) return 0;
@@ -1868,6 +1881,7 @@ function shopRecord(u) {
   const cfg = shopCfgOf(u); if (!cfg.on) return false; const d = todayBuc(); let ch = false;
   for (const x of u.catalog || []) { if (!x.sell || !x.visible) continue; const p = shopPrice(x, cfg); if (!p) continue;
     x.ph = Array.isArray(x.ph) ? x.ph : []; const last = x.ph[x.ph.length - 1];
+    { const a0 = x.autoRef; shopAuto(x, p, d); if (a0 !== x.autoRef) ch = true; }
     if (last && last.d === d) { if (p < last.p) { last.p = p; ch = true; } } else { x.ph.push({ d, p }); ch = true; }
     if (x.ph.length > 90) x.ph = x.ph.slice(-90); }
   return ch;
