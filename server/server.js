@@ -1636,7 +1636,12 @@ const pick = (v, list, def) => list.includes(v) ? v : def;
 const hhmm = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '';
 /* Echipamente: categoria mare (cat) + tipul (sub). Camerele păstrează locul de montaj în cat (exterior / interior / lift). */
 const CAT_MAIN = ['exterior', 'interior', 'lift', 'nvr', 'hdd', 'retea', 'alimentare', 'rack', 'monitor', 'alarma', 'interfon', 'altele'];
-const CAT_SUB = { cam: ['bullet', 'dome', 'ptz', 'wifi', 'kit'], hdd: ['hdd', 'microsd'], retea: ['switch', 'router'], alimentare: ['sursa', 'alimentator', 'ups'], rack: ['doza', 'rack', 'cablu', 'accesorii'], alarma: ['alarmkit', 'alarmacc'], interfon: ['vikit', 'viacc'] };
+const CAT_SUB = { cam: ['bullet', 'dome', 'ptz', 'wifi', 'kit'], hdd: ['hdd', 'microsd'], retea: ['switch', 'router'], alimentare: ['sursa', 'alimentator', 'ups'], rack: ['doza', 'rack', 'cablu', 'accesorii'], alarma: ['alarmkit', 'alarmacc'], interfon: ['vikit', 'viacc', 'acces'] };
+/* Control acces: yale, cititoare, butoane de ieșire etc. (nu posturile și monitoarele de videointerfon) */
+function isAccess(name) {
+  const t = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return !/videointerfon|interfon|post de exterior|monitor|\bkit\b/.test(t) && /yal[ae]|electromagnet|cititor|buton de iesire|control acces|terminal de (control )?acces|incuietoare|contact magnetic|functie ups/.test(t);
+}
 function guessSub(x) {
   const t = (x.name + ' ' + (x.model || '') + ' ' + (x.sku || '') + ' ' + String(x.specs || '').slice(0, 400)).toLowerCase();
   if (['exterior', 'interior', 'lift'].includes(x.cat)) return /\bkit\b|^iks-|\biks-/.test(t) ? 'kit' : /wi-?fi|wireless|guardian/.test(t) ? 'wifi'
@@ -1645,7 +1650,7 @@ function guessSub(x) {
   if (x.cat === 'retea') return /switch|poe/.test(t) ? 'switch' : /router|wi-?fi/.test(t) ? 'router' : 'switch';
   if (x.cat === 'alimentare') return /\bups\b/.test(t) ? 'ups' : /alimentator|adaptor/.test(t) ? 'alimentator' : 'sursa';
   if (x.cat === 'alarma') return /\bkit\b/.test(t) ? 'alarmkit' : 'alarmacc';
-  if (x.cat === 'interfon') return /\bkit\b/.test(t) ? 'vikit' : 'viacc';
+  if (x.cat === 'interfon') return isAccess(x.name) ? 'acces' : /\bkit\b/.test(t) ? 'vikit' : 'viacc';
   if (x.cat === 'rack') return /doz|jonc|junction/.test(t) ? 'doza' : /\brack\b|cutie|carcas/.test(t) ? 'rack' : /cablu|utp|ftp/.test(t) ? 'cablu' : 'accesorii';
   return '';
 }
@@ -1920,8 +1925,13 @@ function catalogMigrate(u) {   // v11.8: împarte pe subcategorii produsele exis
   for (const x of u.catalog) { x.cat = guessMainCat(x); if (!x.sub) x.sub = guessSub(x); }
   u.catV = 2; return true;
 }
+function catalogMigrate3(u) {   // v12: subcategoria „Control acces” la videointerfoane (o singură dată)
+  if (!u || u.catV >= 3 || !Array.isArray(u.catalog)) return false;
+  for (const x of u.catalog) if (x.cat === 'interfon' && x.sub === 'viacc' && isAccess(x.name)) x.sub = 'acces';
+  u.catV = 3; return true;
+}
 async function shopTick(db) {
-  { const all = loadOps(); let ch = false; for (const k of Object.keys(all)) if (catalogMigrate(all[k])) ch = true; if (ch) saveOps(all); }
+  { const all = loadOps(); let ch = false; for (const k of Object.keys(all)) { if (catalogMigrate(all[k])) ch = true; if (catalogMigrate3(all[k])) ch = true; } if (ch) saveOps(all); }
   { const all = loadOps(); let ch = false; for (const usr of (db.users || []).filter(x => x.role === 'admin')) if (all[usr.username] && shopRecord(all[usr.username])) ch = true; if (ch) saveOps(all); }
   for (const usr of (db.users || []).filter(x => x.role === 'admin')) {
     const all = loadOps(); const u = all[usr.username]; if (!u || !(u.catalog || []).some(x => x.sell)) continue;
