@@ -735,6 +735,13 @@ select.qpill option{background:var(--bg-1,#fff);color:var(--fg-1,#111)}
 .cp-tiles .qt-stat{display:flex;flex-direction:column;gap:2px;border-radius:14px;padding:12px 14px;border:1.5px solid var(--border);background:var(--bg-1);font-size:12.5px;font-weight:600;color:var(--fg-3)}
 .cp-tiles .qt-stat b{font-size:22px;font-weight:800;color:var(--fg);line-height:1.15}
 @media(max-width:620px){.panel .seg#qt-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box;overflow:visible}.panel .seg#qt-seg button{justify-content:center;padding:9px 2px;font-size:12.5px;white-space:normal;line-height:1.2;text-align:center;min-width:0}.cp-tiles{grid-template-columns:repeat(2,1fr)}.cp-acts-wrap .cp-btn.pri{order:-1}#cl-view-quotes .cl-tools{flex-wrap:wrap}#qt-search{flex:1 1 100%}}
+
+/* Același antet și aceleași carduri în toată aplicația */
+.cp-hd{margin-bottom:14px}.cp-tiles{margin:0 0 14px}
+#ct-view-comp>.cp-hd,#ct-view-dash .cp-hd,#ct-view-site .cp-hd,#ct-view-orders .cp-hd,#cl-view-quotes .cp-hd,#nl-view .cp-hd,#of-view .cp-hd,#nl-view .cp-tiles,#of-view .cp-tiles{margin-bottom:0}
+.cp-acts select.cl-chip{min-height:40px;border-radius:12px}
+label.cp-btn{margin:0}
+@media(max-width:620px){.cp-acts-wrap select.cl-chip{grid-column:1/-1;width:100%}.cp-acts-wrap>:only-child{grid-column:1/-1}}
 @media(max-width:620px){.panel .seg#shop-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box;overflow:visible}.panel .seg#shop-seg button{justify-content:center;padding:9px 2px;font-size:12.5px;white-space:nowrap;min-width:0}.panel .seg#shop-seg .cnt{margin-left:2px}.sd-kpi .sd-k:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:620px){.cp-acts-wrap{display:grid;grid-template-columns:1fr 1fr;width:100%}.cp-acts-wrap .cp-btn{width:100%}.cp-acts-wrap .cp-btn.pri{grid-column:1/-1}.ct-barn{margin-left:0;width:100%}.or-tools .seg{width:100%}}
 
@@ -1761,7 +1768,7 @@ html,body{overflow-x:hidden}
 .modal .seg{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg-2);box-shadow:none;border-color:var(--border)}
 @media (max-width:600px){
   .panel > .seg:not([hidden]),.seg#qt-seg,.seg#shop-seg{display:flex;width:100%}
-  .panel > .seg button,.seg#qt-seg button,.seg#shop-seg button{flex:1 0 auto;justify-content:center;padding:10px 14px}
+  .panel > .seg button,.seg#qt-seg button,.seg#shop-seg button{flex:1 1 0;min-width:0;justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding:9px 4px;font-size:12.5px}
 }
 @media (prefers-reduced-motion: reduce){html .nav,.main,.nav-aura,#nav-mini,#nav-mini svg,.th-pill::before{transition:none!important}}
 .sd-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
@@ -1882,13 +1889,10 @@ html,body{overflow-x:hidden}
       </div>
 
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01M15 12h3"/></svg></span><span>Status NVR-uri</span></div>
-          <div class="section-action order-nvr-open" style="margin-left:auto;margin-right:16px"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>Ordine</div>
-          <div class="section-action" id="dash-refresh-btn">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
-            Verifică acum
-          </div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01M15 12h3"/></svg></span><div><h2>Status NVR-uri</h2><p>Starea fiecărui NVR: online, camere, hard disk.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn order-nvr-open"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>Ordine</button>
+          <button type="button" class="cp-btn" id="dash-refresh-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg> Verifică acum</button></div>
         </div>
         <div class="nvr-grid" id="dash-nvr-list"></div>
       </div>
@@ -1902,13 +1906,10 @@ html,body{overflow-x:hidden}
     <!-- ── NVR-uri ── -->
     <div class="panel" id="panel-nvrs">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01M15 12h3"/></svg></span><span>NVR-uri configurate</span></div>
-          <div class="section-action order-nvr-open" style="margin-left:auto;margin-right:16px"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>Ordine</div>
-          <div class="section-action" id="add-nvr-btn">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-            Adaugă NVR
-          </div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01M15 12h3"/></svg></span><div><h2>NVR-uri configurate</h2><p>NVR-urile urmărite de aplicație și de serverul de monitorizare.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn order-nvr-open"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>Ordine</button>
+          <button type="button" class="cp-btn pri" id="add-nvr-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Adaugă NVR</button></div>
         </div>
 
         <!-- Add NVR form -->
@@ -1950,12 +1951,9 @@ html,body{overflow-x:hidden}
     <!-- ── Snapshots ── -->
     <div class="panel" id="panel-snapshots">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span>Snapshots camere live</span></div>
-          <div class="section-action" id="snap-refresh-btn">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
-            Actualizează
-          </div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><div><h2>Snapshots camere live</h2><p>Imagini recente de la camere, actualizate la cerere.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="snap-refresh-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg> Actualizează</button></div>
         </div>
         <div id="snap-select" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px"></div>
         <div id="snap-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"></div>
@@ -1969,16 +1967,10 @@ html,body{overflow-x:hidden}
       <div class="seg" role="tablist" hidden><button type="button" class="on" data-v="clients">Clienți</button><button type="button" data-v="pay">Încasări <span class="cnt" id="pay-badge" hidden></span></button><button type="button" data-v="gdpr">Cereri imagini</button></div>
       <div id="cl-view-clients">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span><span>Clienți</span></div>
-          <div class="section-action" id="cl-backup-btn" style="margin-left:auto;margin-right:16px" title="Descarcă o arhivă ZIP cu toți clienții, contractele și garanțiile">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-            Copie de siguranță
-          </div>
-          <div class="section-action" id="cl-add-btn">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-            Adaugă client
-          </div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#0EA5E9"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span><div><h2>Clienți</h2><p>Asociațiile și clienții tăi, cu abonamente, contracte și camere.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="cl-backup-btn" title="Descarcă o arhivă ZIP cu toți clienții, contractele și garanțiile"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Copie de siguranță</button>
+          <button type="button" class="cp-btn pri" id="cl-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Adaugă client</button></div>
         </div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="cl-search" placeholder="Caută după nume, telefon, adresă, CUI…" autocomplete="off">
@@ -1992,11 +1984,11 @@ html,body{overflow-x:hidden}
       </div>
       <div id="cl-view-pay" hidden>
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span><span>Încasări abonamente</span></div>
-          <select class="cl-chip" id="pay-month" style="margin-left:auto;padding-right:10px" aria-label="Luna"></select>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span><div><h2>Încasări abonamente</h2><p>Cine a plătit abonamentul și cine are restanțe.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><select class="cl-chip" id="pay-month" aria-label="Luna"></select></div>
         </div>
-        <div class="qt-stats" id="pay-stats"></div>
+        <div class="qt-stats cp-tiles" id="pay-stats"></div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="pay-search" placeholder="Caută client…" autocomplete="off">
           <select class="cl-chip" id="pay-filter" style="padding-right:10px"><option value="unpaid">Neplătite</option><option value="late">Doar restanțe</option><option value="paid">Plătite</option><option value="all">Toți</option></select>
@@ -2007,9 +1999,9 @@ html,body{overflow-x:hidden}
       </div>
       <div id="cl-view-gdpr" hidden>
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#8B5CF6"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>Registru cereri de imagini (GDPR)</span></div>
-          <div class="section-action" id="gd-add-btn" style="margin-left:auto"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Cerere nouă</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#8B5CF6"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><div><h2>Registru cereri de imagini (GDPR)</h2><p>Evidența cererilor de înregistrări, cum cere GDPR.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn pri" id="gd-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Cerere nouă</button></div>
         </div>
         <div class="cl-tools"><input type="search" class="cl-search" id="gd-search" placeholder="Caută: bloc, solicitant, nr. adresă…" autocomplete="off"></div>
         <div class="cl-list" id="gd-list"><div class="cl-empty">Se încarcă…</div></div>
@@ -2023,11 +2015,11 @@ html,body{overflow-x:hidden}
     <div class="panel" id="panel-works">
             <div id="wk-view-works">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#0D1F33"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></span><span>Lucrări și intervenții</span></div>
-          <div class="section-action" id="wk-add-btn" style="margin-left:auto"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Lucrare nouă</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#0D1F33"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></span><div><h2>Lucrări și intervenții</h2><p>Montaje, reparații și intervenții, cu stare și cost.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn pri" id="wk-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Lucrare nouă</button></div>
         </div>
-        <div class="qt-stats" id="wk-stats"></div>
+        <div class="qt-stats cp-tiles" id="wk-stats"></div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="wk-search" placeholder="Caută: bloc, problemă, cameră…" autocomplete="off">
           <select class="cl-chip" id="wk-filter" style="padding-right:10px"><option value="open">De făcut</option><option value="today">Azi</option><option value="week">Următoarele 7 zile</option><option value="done">Terminate</option><option value="all">Toate</option></select>
@@ -2041,9 +2033,9 @@ html,body{overflow-x:hidden}
     <!-- ── Acte firmă ── -->
     <div class="panel" id="panel-agent">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#D97757"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></span>Agent · sarcini cât lipsești</div>
-          <div class="section-action" id="ag-refresh" style="margin-left:auto"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Reîmprospătează</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#D97757"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></span><div><h2>Agent · sarcini cât lipsești</h2><p>Ce urmărește agentul pentru tine și ce a găsit.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="ag-refresh"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Reîmprospătează</button></div>
         </div>
         <div id="ag-status"></div>
         <div class="ag-new">
@@ -2058,12 +2050,9 @@ html,body{overflow-x:hidden}
     <div class="panel" id="panel-docs">
       <div id="cl-view-docs">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#F59E0B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span>Actele firmei</span></div>
-          <div class="section-action" id="cd-add-btn" style="margin-left:auto">
-            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-            Adaugă act
-          </div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#F59E0B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><div><h2>Actele firmei</h2><p>Certificate, autorizații și documente, cu date de expirare.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn pri" id="cd-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Adaugă act</button></div>
         </div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="cd-search" placeholder="Caută: CUI, licență, asigurare, număr…" autocomplete="off">
@@ -2080,9 +2069,9 @@ html,body{overflow-x:hidden}
       <div class="seg" role="tablist"><button type="button" class="on" data-spv="ann">Anunțuri</button><button type="button" data-spv="bids">Licitațiile noastre <span class="cnt" id="spb-badge" hidden></span></button></div>
       <div id="sp-view-ann">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3l9 5H3z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/></svg></span>Licitații SEAP</div>
-          <div class="section-action ro-admin" id="sp-refresh" style="margin-left:auto"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Actualizează</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3l9 5H3z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/></svg></span><div><h2>Licitații SEAP</h2><p>Anunțuri noi de pe SEAP potrivite pentru firma ta.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn ro-admin" id="sp-refresh"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Actualizează</button></div>
         </div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="sp-search" placeholder="Caută: autoritate, oraș, obiect…" autocomplete="off">
@@ -2100,12 +2089,12 @@ html,body{overflow-x:hidden}
       </div>
       <div id="sp-view-bids" hidden>
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span>Licitațiile noastre</div>
-          <div class="section-action" id="spb-track" style="margin-left:auto" title="Verifică acum în SEAP dacă s-a anulat, atribuit sau cine a câștigat"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg>Verifică în SEAP</div>
-          <div class="section-action" id="spb-add" style="margin-left:12px"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Adaugă licitație</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span><div><h2>Licitațiile noastre</h2><p>Licitațiile la care participi și stadiul lor.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="spb-track" title="Verifică acum în SEAP dacă s-a anulat, atribuit sau cine a câștigat"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg>Verifică în SEAP</button>
+          <button type="button" class="cp-btn pri" id="spb-add"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Adaugă licitație</button></div>
         </div>
-        <div class="qt-stats" id="spb-stats"></div>
+        <div class="qt-stats cp-tiles" id="spb-stats"></div>
         <div class="cm-hint" id="spb-trk" style="margin:-4px 0 10px"></div>
         <div class="cl-tools"><input type="search" class="cl-search" id="spb-search" placeholder="Caută: autoritate, obiect, număr…" autocomplete="off"></div>
         <div class="sp-chips" id="spb-res"><button class="sp-chip on" data-v="">Toate</button><button class="sp-chip" data-v="evaluare">În evaluare</button><button class="sp-chip" data-v="castigat">Câștigate</button><button class="sp-chip" data-v="pierdut">Pierdute</button><button class="sp-chip" data-v="anulat">Anulate / retrase</button></div>
@@ -2121,12 +2110,12 @@ html,body{overflow-x:hidden}
       <h2 class="sr-only" style="position:absolute;left:-9999px">Stoc echipamente</h2>
       <div id="ct-view-stock">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#8B5CF6"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6"/></svg></span><span>Stoc echipamente</span></div>
-          <div class="section-action" id="st-inv-btn" style="margin-left:auto" title="Încarcă factura de la furnizor (PDF, XML e-Factura sau arhiva ZIP din SPV)"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Factură furnizor</div><input type="file" id="st-inv-file" accept=".pdf,.xml,.zip,application/pdf,text/xml,application/zip" hidden>
-          <div class="section-action" id="st-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Produs nou</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#8B5CF6"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6"/></svg></span><div><h2>Stoc echipamente</h2><p>Echipamentele din depozit, cu cantități și costuri.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="st-inv-btn" title="Încarcă factura de la furnizor (PDF, XML e-Factura sau arhiva ZIP din SPV)"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Factură furnizor</button><input type="file" id="st-inv-file" accept=".pdf,.xml,.zip,application/pdf,text/xml,application/zip" hidden>
+          <button type="button" class="cp-btn pri" id="st-add-btn"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Produs nou</button></div>
         </div>
-        <div class="qt-stats" id="st-stats"></div>
+        <div class="qt-stats cp-tiles" id="st-stats"></div>
         <div class="cl-tools"><input type="search" class="cl-search" id="st-search" placeholder="Caută: cameră, HDD, model, serie…" autocomplete="off"></div>
         <div class="cl-list" id="st-list"><div class="cl-empty">Se încarcă…</div></div>
         <div class="cd-grp" style="margin-top:18px">Facturi de achiziție încărcate</div>
@@ -2202,11 +2191,11 @@ html,body{overflow-x:hidden}
     <!-- ── Statistici site ── -->
     <div class="panel" id="panel-fin">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><span>Finanțe firmă</span></div>
-          <select class="cl-chip" id="fi-year" style="margin-left:auto;padding-right:10px" aria-label="Anul"></select>
-          <label class="section-action" for="fi-file" style="margin:0"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Importă extras (CSV)</label>
-          <input type="file" id="fi-file" accept=".csv,text/csv" multiple hidden>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#16A34A"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><div><h2>Finanțe firmă</h2><p>Încasări, cheltuieli și plafoane, din extrasele de cont.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><select class="cl-chip" id="fi-year" aria-label="Anul"></select>
+          <label class="cp-btn" for="fi-file"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Importă extras (CSV)</label>
+          <input type="file" id="fi-file" accept=".csv,text/csv" multiple hidden></div>
         </div>
         <div id="fi-body"><div class="cl-empty">Se încarcă…</div></div>
       </div>
@@ -2214,10 +2203,10 @@ html,body{overflow-x:hidden}
 
     <div class="panel" id="panel-stats">
       <div class="section" id="an-sec">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#F38020"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span>Statistici site · supraveghere24h.ro</span></div>
-          <select class="cl-chip" id="an-days" style="margin-left:auto;padding-right:10px" aria-label="Perioada"><option value="0" selected>De la lansare (1 nov.)</option><option value="1">Ultimele 24 de ore</option><option value="7">Ultimele 7 zile</option><option value="30">Ultimele 30 de zile</option></select>
-          <select class="cl-chip" id="an-ro" style="padding-right:10px" aria-label="Țara vizitatorilor"><option value="1">Doar din România</option><option value="0">Din toate țările</option></select>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#F38020"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><div><h2>Statistici site · supraveghere24h.ro</h2><p>Vizitatori, pagini citite și surse de trafic.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><select class="cl-chip" id="an-days" aria-label="Perioada"><option value="0" selected>De la lansare (1 nov.)</option><option value="1">Ultimele 24 de ore</option><option value="7">Ultimele 7 zile</option><option value="30">Ultimele 30 de zile</option></select>
+          <select class="cl-chip" id="an-ro" aria-label="Țara vizitatorilor"><option value="1">Doar din România</option><option value="0">Din toate țările</option></select></div>
         </div>
         <div id="an-body"><div class="cl-empty">Se încarcă…</div></div>
       </div>
@@ -2275,9 +2264,9 @@ html,body{overflow-x:hidden}
 
     <div class="panel" id="panel-alerts">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#E5484D"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></span><span>Alerte active</span></div>
-          <div class="section-action" id="clear-alerts-btn">Șterge toate</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#E5484D"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></span><div><h2>Alerte active</h2><p>Probleme detectate la NVR-uri și camere.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="clear-alerts-btn">Șterge toate</button></div>
         </div>
         <div class="alert-list" id="alert-list"></div>
       </div>
@@ -2286,9 +2275,9 @@ html,body{overflow-x:hidden}
     <!-- ── Jurnal ── -->
     <div class="panel" id="panel-log">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#64748B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span><span>Jurnal de activitate</span></div>
-          <div class="section-action" id="clear-log-btn">Șterge</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#64748B"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span><div><h2>Jurnal de activitate</h2><p>Tot ce s-a întâmplat în aplicație, în ordine.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="clear-log-btn">Șterge</button></div>
         </div>
         <div class="log-wrap">
           <div class="log-body" id="log-body">
@@ -2302,9 +2291,9 @@ html,body{overflow-x:hidden}
     <!-- ── Contul de client: doar camerele lui ── -->
     <div class="panel" id="panel-mine">
       <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span>Camerele mele</span></div>
-          <div class="section-action" id="mine-refresh" style="margin-left:auto">⟳ Actualizează</div>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#6366F1"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><div><h2>Camerele mele</h2><p>Camerele la care ai acces.</p></div></div>
+          <div class="cp-acts cp-acts-wrap"><button type="button" class="cp-btn" id="mine-refresh">⟳ Actualizează</button></div>
         </div>
         <div id="mine-list"><div class="cl-empty">Se încarcă…</div></div>
       </div>
