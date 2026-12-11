@@ -644,22 +644,66 @@ select.qpill option{background:var(--bg-1,#fff);color:var(--fg-1,#111)}
 .cl-pay.soon{background:var(--warn-dim);color:var(--warn);border-color:var(--warn)}
 .cl-pay.late{background:var(--err-dim);color:var(--err);border-color:var(--err)}
 .cl-empty{text-align:center;padding:40px 16px;color:var(--fg-3);font-size:13px;line-height:1.6}
-button.section-action{border:0;background:none;font:inherit;cursor:pointer;padding:0}
-#cp-run{margin-left:14px}
-.cp-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--bg-1)}
-.cp-t{width:100%;border-collapse:collapse;font-size:13.5px}
-.cp-t th{position:sticky;top:0;background:var(--bg-2);text-align:left;font-weight:700;font-size:12px;color:var(--fg-2);padding:10px 12px;white-space:nowrap;border-bottom:1px solid var(--border)}
-.cp-t td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
-.cp-t tr:last-child td{border-bottom:0}.cp-t tr:hover td{background:var(--bg-2)}
-.cp-t td small{display:block;color:var(--fg-3);font-size:12px;margin-top:2px}
-.cp-n{white-space:nowrap;text-align:right}.cp-t th:not(:first-child){text-align:right}
-.cp-t a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
-.cp-d{display:inline-block;padding:3px 8px;border-radius:999px;font-weight:700;font-size:12.5px}
+/* Concurență */
+#ct-view-comp{display:flex;flex-direction:column;gap:14px}#ct-view-comp[hidden]{display:none}
+.cp-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cp-hd-t{display:flex;align-items:center;gap:12px;min-width:0}.cp-hd-t h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.2px}.cp-hd-t p{margin:2px 0 0;font-size:12.5px;color:var(--fg-3)}
+.cp-acts{display:flex;gap:8px}
+.cp-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:12px;border:1px solid var(--border);background:var(--bg-1);color:var(--fg);font:700 14px var(--sans);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s;white-space:nowrap}
+.cp-btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(0,0,0,.4)}.cp-btn.on{background:var(--bg-2)}
+.cp-btn.pri{background:linear-gradient(135deg,#F5A100,#E8692A);border-color:transparent;color:#fff}
+.cp-btn:disabled{opacity:.75;cursor:default;transform:none}.cp-btn.busy svg{animation:cp-spin 1s linear infinite}@keyframes cp-spin{to{transform:rotate(360deg)}}
+.cp-srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.cp-src{background:var(--bg-1);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.cp-src-h{display:flex;align-items:center;gap:8px}.cp-src-h b{font-size:14.5px}.cp-src-h .cp-mini{margin-left:auto}
+.cp-dot{width:9px;height:9px;border-radius:50%;background:var(--fg-3);flex-shrink:0}.cp-src.ok .cp-dot{background:#16A34A}.cp-src.warn .cp-dot{background:#D97706}.cp-src.run .cp-dot{background:#7C3AED;animation:cp-pulse 1.2s ease infinite}
+@keyframes cp-pulse{50%{box-shadow:0 0 0 5px rgba(124,58,237,.2)}}
+.cp-src-l{font-size:13px;color:var(--fg-2)}.cp-src.warn .cp-src-l{color:#B45309}.cp-src-t{font-size:12px;color:var(--fg-3)}
+.cp-bar{height:6px;border-radius:99px;background:var(--bg-2);overflow:hidden;margin-top:3px}.cp-bar i{display:block;height:100%;background:linear-gradient(90deg,#7C3AED,#A78BFA);border-radius:99px;transition:width .6s}
+.cp-mini{border:1px solid var(--border);background:var(--bg-2);color:var(--fg);font:700 12.5px var(--sans);padding:5px 11px;border-radius:9px;cursor:pointer}.cp-mini:hover{border-color:#F5A100}.cp-mini.del{color:#DC2626}
+.cp-kpis{display:grid;grid-template-columns:repeat(4,1fr) 1.3fr;gap:10px}
+.cp-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-1);color:var(--fg);font-family:var(--sans);cursor:pointer;text-align:left;transition:border-color .15s,transform .15s,box-shadow .15s}
+.cp-kpi b{font-size:24px;font-weight:800;line-height:1.1}.cp-kpi span{font-size:12.5px;color:var(--fg-3);font-weight:600}
+.cp-kpi:hover{transform:translateY(-1px)}.cp-kpi.on{border-color:#F5A100;box-shadow:0 0 0 3px rgba(245,161,0,.18)}
+.cp-kpi.up b{color:#DC2626}.cp-kpi.down b{color:#16A34A}
+.cp-avg{display:flex;flex-direction:column;justify-content:center;padding:12px 14px;border-radius:14px;background:var(--bg-2);border:1px dashed var(--border)}
+.cp-avg span{font-size:12px;color:var(--fg-3);font-weight:600}.cp-avg b{font-size:22px;font-weight:800}.cp-avg b.up{color:#DC2626}.cp-avg b.down{color:#16A34A}.cp-avg small{font-size:11.5px;color:var(--fg-3)}
+.cp-tools input{width:100%;box-sizing:border-box}
+.cp-tbl{border:1px solid var(--border);border-radius:14px;background:var(--bg-1);overflow:hidden}
+.cp-row{display:grid;grid-template-columns:minmax(220px,2.4fr) 1fr 1fr repeat(var(--cp-n),1fr) .8fr;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
+.cp-row:last-child{border-bottom:0}.cp-row:not(.cp-head):hover{background:var(--bg-2)}
+.cp-head{background:var(--bg-2);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--fg-3);padding:10px 16px}
+.cp-head span:not(:first-child),.cp-c{text-align:right}
+.cp-pn{min-width:0}.cp-pn b{display:block;font-size:14px;line-height:1.35}.cp-pn small{display:block;font-size:12px;color:var(--fg-3);margin-top:2px}
+.cp-c{font-size:13.5px;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.cp-c.me b{font-size:14.5px}.cp-l{display:none}
+.cp-c a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}.cp-c a.min{font-weight:800}
+.cp-c em{font-style:normal;font-size:11px;color:var(--fg-3)}.cp-c em.cp-below{color:#D97706;font-weight:700}.cp-none{color:var(--fg-3)}
+.cp-d{display:inline-block;padding:4px 9px;border-radius:999px;font-weight:800;font-size:12.5px}
 .cp-d.up{background:rgba(220,38,38,.12);color:#DC2626}.cp-d.down{background:rgba(22,163,74,.12);color:#16A34A}.cp-d.eq{background:var(--bg-2);color:var(--fg-2)}
-.cp-below{color:#D97706!important}
-.cp-sites{background:var(--bg-1);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
-.cp-srow{display:grid;grid-template-columns:1fr 1.3fr 1.3fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
-@media(max-width:760px){.cp-srow{grid-template-columns:1fr}}
+.cp-more{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px dashed var(--border);background:transparent;color:var(--fg-2);font:700 13.5px var(--sans);cursor:pointer}.cp-more:hover{border-color:#F5A100;color:var(--fg)}
+.cp-foot{margin:0;font-size:12px;color:var(--fg-3);line-height:1.5}
+.cp-sites{background:var(--bg-1);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;animation:om-up .25s ease}
+.cp-sites[hidden]{display:none}
+.cp-sites-h{display:flex;flex-direction:column;gap:2px}.cp-sites-h span{font-size:12.5px;color:var(--fg-3)}
+.cp-srow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr auto;gap:10px;align-items:end;padding:12px;border-radius:12px;background:var(--bg-2);margin-bottom:8px}
+.cp-srow label{display:flex;flex-direction:column;gap:4px;min-width:0}.cp-srow label>span{font-size:11.5px;font-weight:700;color:var(--fg-3)}.cp-srow input.cl-chip{width:100%;box-sizing:border-box}
+.cp-srow-a{display:flex;align-items:center;gap:10px;padding-bottom:6px}.cp-sw{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px;font-weight:600}.cp-sw input{accent-color:#F5A100;width:16px;height:16px}
+.cp-add{align-self:flex-start;border:0;background:none;color:#E8692A;font:700 13.5px var(--sans);cursor:pointer;padding:4px 0}
+.cp-every{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--fg-2)}
+.cp-sites-f{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:900px){.cp-kpis{grid-template-columns:repeat(2,1fr)}.cp-avg{grid-column:1/-1}}
+@media(max-width:820px){
+  .cp-head{display:none}
+  .cp-tbl{border:0;background:transparent;display:flex;flex-direction:column;gap:10px}
+  .cp-row{grid-template-columns:repeat(2,1fr);gap:8px 12px;border:1px solid var(--border);border-radius:14px;background:var(--bg-1);padding:14px}
+  .cp-row:last-child{border-bottom:1px solid var(--border)}
+  .cp-pn{grid-column:1/-1;padding-bottom:6px;border-bottom:1px dashed var(--border)}
+  .cp-c{align-items:flex-start;text-align:left}.cp-l{display:block;font-size:11px;font-weight:700;color:var(--fg-3);text-transform:uppercase;letter-spacing:.3px}
+  .cp-dc{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px dashed var(--border)}
+  .cp-srow{grid-template-columns:1fr}.cp-srow-a{justify-content:space-between}
+}
+@media(max-width:520px){.cp-hd{align-items:flex-start}.cp-acts{width:100%}.cp-acts .cp-btn{flex:1}.cp-kpi b{font-size:21px}}
 
 #cdoc-modal .modal{max-width:560px}
 #cdoc-modal .modal-body{max-height:74vh}
@@ -2108,18 +2152,19 @@ html,body{overflow-x:hidden}
       </div>
       </div>
       <div id="ct-view-comp" hidden>
-      <div class="section">
-        <div class="section-hdr">
-          <div class="section-title sec-t"><span class="intg-ic" style="background:#7C3AED"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>Prețuri la concurență</div>
-          <button type="button" class="section-action" id="cp-sites-btn" style="margin-left:auto">Site-uri</button>
-          <button type="button" class="section-action" id="cp-run">Verifică acum</button>
+        <div class="cp-hd">
+          <div class="cp-hd-t"><span class="intg-ic" style="background:#7C3AED"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><div><h2>Prețuri la concurență</h2><p id="cp-sub">Se încarcă…</p></div></div>
+          <div class="cp-acts">
+            <button type="button" class="cp-btn" id="cp-sites-btn" aria-expanded="false"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setări</button>
+            <button type="button" class="cp-btn pri" id="cp-run"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Verifică acum</button>
+          </div>
         </div>
-        <div id="cp-st" class="cm-hint" style="margin-bottom:12px"></div>
         <div id="cp-sites" class="cp-sites" hidden></div>
-        <div class="qt-stats" id="cp-stats"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input class="cl-chip" id="cp-q" type="search" placeholder="Caută: nume sau cod" aria-label="Caută produse" style="flex:1;min-width:200px"><div class="seg" role="group" aria-label="Filtru" id="cp-f"><button type="button" class="on" data-f="found">Găsite la concurență</button><button type="button" data-f="up">Sunt mai scump</button><button type="button" data-f="down">Sunt mai ieftin</button><button type="button" data-f="all">Toate</button></div></div>
+        <div class="cp-srcs" id="cp-srcs"></div>
+        <div class="cp-kpis" id="cp-stats" role="tablist" aria-label="Filtru produse"></div>
+        <div class="cp-tools"><input class="cl-chip" id="cp-q" type="search" placeholder="Caută după nume sau cod…" aria-label="Caută produse"></div>
         <div id="cp-list"><div class="cl-empty">Se încarcă…</div></div>
-      </div>
+        <p class="cp-foot">Citim doar site-urile care permit roboților accesul (robots.txt), încet, câte o pagină la câteva secunde. Prețurile tale nu se schimbă automat.</p>
       </div>
     </div>
     <!-- ── Statistici site ── -->
@@ -7612,12 +7657,13 @@ function renderOrders() {
 qs('#or-q').addEventListener('input', renderOrders);
 qs('#or-fst').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (!b) return; document.querySelectorAll('#or-fst button').forEach(x => x.classList.toggle('on', x === b)); renderOrders(); });
 
-/* ── Concurență: prețurile mele vs. alte magazine (citite de server, o dată pe zi) ── */
-let CP = null, cpF = 'found', cpPoll = null;
+/* ── Concurență: prețurile mele vs. alte magazine (citite de server, noaptea) ── */
+let CP = null, cpF = 'found', cpPoll = null, cpMax = 60;
 const cpLei = n => n ? (Math.round(n * 100) / 100).toLocaleString('ro-RO', { maximumFractionDigits: 2 }) + ' lei' : '—';
+const cpWhen = t => new Date(t).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 async function cpLoad() {
   try { CP = await clApi('/ops/compare'); } catch (e) { qs('#cp-list').innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}<br>Dacă serverul nu e actualizat, rulează actualizarea din mesajul primit.</div>`; return; }
-  cpRender(); clearTimeout(cpPoll); if (CP.running && !qs('#ct-view-comp').hidden) cpPoll = setTimeout(cpLoad, 10000);
+  cpRender(); clearTimeout(cpPoll); if (CP.running && !qs('#ct-view-comp').hidden) cpPoll = setTimeout(cpLoad, 8000);
 }
 function cpRows() {
   const sites = (CP.sites || []).filter(s => s.on !== false);
@@ -7626,43 +7672,63 @@ function cpRows() {
 }
 function cpRender() {
   if (!CP) return; const sites = (CP.sites || []).filter(s => s.on !== false), R = cpRows();
-  const st = []; if (CP.running) st.push(`⏳ Verific acum${CP.prog ? ` ${escapeHtml(CP.prog.site)}: ${CP.prog.done}/${CP.prog.total} produse` : ''} — durează câteva minute, pagina se actualizează singură.`);
-  else st.push(CP.at ? `Ultima verificare: ${new Date(CP.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}. ${({ 1: 'Se verifică automat în fiecare noapte.', 2: 'Se verifică automat o dată la 2 zile, noaptea.', 3: 'Se verifică automat o dată la 3 zile, noaptea.', 7: 'Se verifică automat o dată pe săptămână, noaptea.' })[CP.every || 3]}` : 'Încă nu s-a făcut nicio verificare. Apasă „Verifică acum”.');
-  for (const s of CP.sites || []) { if (s.on === false) continue; const l = (CP.log || {})[s.id]; st.push(`<b>${escapeHtml(s.name)}</b>: ${l ? (l.ok ? '' : '⚠️ ') + escapeHtml((l.msg || [])[0] || '') + ` <span class="cm-hint">(${new Date(l.at).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})</span>` : 'încă neverificat'}${CP.running ? '' : ` · <a href="#" data-cprun="${escapeHtml(s.id)}">verifică doar acest site</a>`}`); }
-  st.push('Citim doar site-urile care permit roboților accesul (robots.txt), încet, câte o pagină la câteva secunde. Prețurile nu se schimbă automat.');
-  qs('#cp-st').innerHTML = st.join('<br>');
+  const every = ({ 1: 'în fiecare noapte', 2: 'o dată la 2 zile', 3: 'o dată la 3 zile', 7: 'o dată pe săptămână' })[CP.every || 3];
+  qs('#cp-sub').textContent = `Verificare automată ${every}, noaptea · ${CP.at ? 'ultima completă: ' + cpWhen(CP.at) : 'încă nicio verificare completă'}`;
+  const btn = qs('#cp-run'); btn.disabled = !!CP.running; btn.classList.toggle('busy', !!CP.running); btn.lastChild.textContent = CP.running ? 'Se verifică…' : 'Verifică acum';
+  /* sursele: câte un card pe site */
+  qs('#cp-srcs').innerHTML = sites.length ? sites.map(s => {
+    const l = (CP.log || {})[s.id], run = CP.running && CP.prog && CP.prog.site === s.name;
+    const stc = run ? 'run' : !l ? 'new' : l.ok ? 'ok' : 'warn';
+    const pct = run && CP.prog.total ? Math.round(CP.prog.done / CP.prog.total * 100) : 0;
+    const line = run ? (CP.prog.total ? `Verific: ${CP.prog.done} din ${CP.prog.total} produse` : 'Citesc harta site-ului…') : !l ? 'Încă neverificat' : l.ok ? `<b>${l.priced ?? '–'}</b> prețuri citite · ${l.found ?? '–'} produse găsite` : escapeHtml((l.msg || [])[0] || 'Eroare');
+    return `<div class="cp-src ${stc}"><div class="cp-src-h"><span class="cp-dot" aria-hidden="true"></span><b>${escapeHtml(s.name)}</b>${!CP.running ? `<button type="button" class="cp-mini" data-cprun="${escapeHtml(s.id)}">Verifică</button>` : ''}</div><div class="cp-src-l">${line}</div>${run ? `<div class="cp-bar"><i style="width:${pct}%"></i></div>` : `<div class="cp-src-t">${l ? 'Ultima verificare: ' + cpWhen(l.at) : 'Apasă „Verifică” ca să pornești'}</div>`}</div>`;
+  }).join('') : '<div class="cl-empty">Niciun site adăugat. Apasă „Setări” ca să adaugi magazinele de comparat.</div>';
+  /* indicatorii = filtrele */
   const F = R.filter(r => r.min), up = F.filter(r => r.diff > 1), down = F.filter(r => r.diff < -1);
   const avg = F.length ? Math.round(F.reduce((t, r) => t + r.diff, 0) / F.length * 10) / 10 : 0;
-  qs('#cp-stats').innerHTML = `<span class="qt-stat"><b>${F.length}</b>găsite la concurență</span><span class="qt-stat"><b>${up.length}</b>sunt mai scump</span><span class="qt-stat"><b>${down.length}</b>sunt mai ieftin</span>${F.length ? `<span class="qt-stat"><b>${avg > 0 ? '+' : ''}${avg}%</b>diferență medie</span>` : ''}`;
-  const q = (qs('#cp-q').value || '').toLowerCase();
+  const K = [['found', F.length, 'găsite la concurență', ''], ['up', up.length, 'sunt mai scump', 'up'], ['down', down.length, 'sunt mai ieftin', 'down'], ['all', R.length, 'toate produsele', '']];
+  qs('#cp-stats').innerHTML = K.map(([f, n, t, c]) => `<button type="button" role="tab" aria-selected="${cpF === f}" class="cp-kpi ${c} ${cpF === f ? 'on' : ''}" data-f="${f}"><b>${n}</b><span>${t}</span></button>`).join('') +
+    (F.length ? `<div class="cp-avg"><span>Diferență medie</span><b class="${avg > 1 ? 'up' : avg < -1 ? 'down' : ''}">${avg > 0 ? '+' : ''}${avg}%</b><small>${avg > 0 ? 'ești puțin mai scump, în medie' : avg < 0 ? 'ești puțin mai ieftin, în medie' : 'la același nivel'}</small></div>` : '');
+  /* lista */
+  const q = (qs('#cp-q').value || '').toLowerCase().trim();
   let L = R.filter(r => !q || (r.name + ' ' + r.model + ' ' + r.brand).toLowerCase().includes(q));
   if (cpF === 'found') L = L.filter(r => r.min); else if (cpF === 'up') L = L.filter(r => r.diff > 1); else if (cpF === 'down') L = L.filter(r => r.diff < -1);
   L.sort((a, b) => (b.diff ?? -1e9) - (a.diff ?? -1e9));
-  if (!L.length) { qs('#cp-list').innerHTML = `<div class="cl-empty">${R.some(r => r.min) ? 'Niciun produs în acest filtru.' : 'Nu am încă prețuri de la concurență.'}</div>`; return; }
-  qs('#cp-list').innerHTML = `<div class="cp-wrap"><table class="cp-t"><thead><tr><th>Produs</th><th>Prețul meu</th><th title="Prețul public de pe a2t.ro">A2T public</th>${sites.map(s => `<th>${escapeHtml(s.name)}</th>`).join('')}<th>Diferență</th></tr></thead><tbody>` +
-    L.slice(0, 400).map(r => `<tr><td><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.model || '')}${r.floor ? ` · minim posibil ${cpLei(r.floor)}` : ''}</small></td><td class="cp-n"><b>${cpLei(r.price)}</b></td><td class="cp-n">${cpLei(r.a2t)}</td>` +
-      sites.map(s => { const c = r.comp[s.id]; return `<td class="cp-n">${c && c.price ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(c.title || '')}">${cpLei(c.price)}</a>${c.stale ? ' <span class="cm-hint">(vechi)</span>' : ''}${r.floor && c.price < r.floor ? '<small class="cp-below">sub minimul tău</small>' : ''}` : '<span class="cm-hint">—</span>'}</td>`; }).join('') +
-      `<td class="cp-n">${r.diff == null ? '—' : `<span class="cp-d ${r.diff > 1 ? 'up' : r.diff < -1 ? 'down' : 'eq'}">${r.diff > 0 ? '+' : ''}${r.diff}%</span>`}</td></tr>`).join('') + '</tbody></table></div>';
+  if (!L.length) { qs('#cp-list').innerHTML = `<div class="cl-empty">${R.some(r => r.min) ? 'Niciun produs în acest filtru.' : 'Nu am încă prețuri de la concurență. Apasă „Verifică acum”.'}</div>`; return; }
+  const cols = `style="--cp-n:${sites.length}"`;
+  const head = `<div class="cp-row cp-head" ${cols}><span>Produs</span><span>Prețul meu</span><span>A2T public</span>${sites.map(s => `<span>${escapeHtml(s.name)}</span>`).join('')}<span>Diferență</span></div>`;
+  const item = r => `<div class="cp-row" ${cols}>
+    <div class="cp-pn"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.model || '')}${r.floor ? ` · minimul tău ${cpLei(r.floor)}` : ''}</small></div>
+    <div class="cp-c me"><span class="cp-l">Prețul meu</span><b>${cpLei(r.price)}</b></div>
+    <div class="cp-c"><span class="cp-l">A2T public</span>${cpLei(r.a2t)}</div>
+    ${sites.map(s => { const c = r.comp[s.id]; return `<div class="cp-c"><span class="cp-l">${escapeHtml(s.name)}</span>${c && c.price ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(c.title || 'Deschide pagina')}" class="${c.price === r.min ? 'min' : ''}">${cpLei(c.price)}</a>${c.stale ? '<em>preț vechi</em>' : ''}${r.floor && c.price < r.floor ? '<em class="cp-below">sub minimul tău</em>' : ''}` : '<span class="cp-none">—</span>'}</div>`; }).join('')}
+    <div class="cp-c cp-dc"><span class="cp-l">Diferență</span>${r.diff == null ? '<span class="cp-none">—</span>' : `<span class="cp-d ${r.diff > 1 ? 'up' : r.diff < -1 ? 'down' : 'eq'}">${r.diff > 0 ? '+' : ''}${r.diff}%</span>`}</div></div>`;
+  qs('#cp-list').innerHTML = `<div class="cp-tbl">${head}${L.slice(0, cpMax).map(item).join('')}</div>` + (L.length > cpMax ? `<button type="button" class="cp-more" id="cp-more">Arată încă ${Math.min(60, L.length - cpMax)} din ${L.length - cpMax} rămase</button>` : '');
+  const m = qs('#cp-more'); if (m) m.onclick = () => { cpMax += 60; cpRender(); };
 }
 function cpSitesEdit() {
-  const box = qs('#cp-sites'); if (!box.hidden) { box.hidden = true; return; }
+  const box = qs('#cp-sites'), b = qs('#cp-sites-btn'); if (!box.hidden) { box.hidden = true; b.setAttribute('aria-expanded', 'false'); b.classList.remove('on'); return; }
   const S = (CP && CP.sites) || [];
-  const row = s => `<div class="cp-srow"><input class="cl-chip" data-k="name" placeholder="Nume (ex. Spy Shop)" value="${escapeHtml(s.name || '')}"><input class="cl-chip" data-k="base" placeholder="https://www.site.ro" value="${escapeHtml(s.base || '')}"><input class="cl-chip" data-k="sitemap" placeholder="Harta site-ului (opțional)" value="${escapeHtml((s.sitemaps || [])[0] || '')}"><label class="cm-hint"><input type="checkbox" data-k="on" ${s.on !== false ? 'checked' : ''}> activ</label><button type="button" class="btn" data-cpdel>Șterge</button></div>`;
-  box.innerHTML = `<div class="cm-hint" style="margin-bottom:8px">Magazinele comparate. Harta site-ului e de obicei <code>/sitemap.xml</code>. Site-urile care nu permit roboții sunt sărite automat.</div><div id="cp-srows">${S.map(row).join('')}</div><label class="cm-hint" style="display:flex;align-items:center;gap:8px;margin-top:10px">Verificare automată (noaptea, între 2 și 6): <select class="cl-chip" id="cp-every">${[[1, 'în fiecare noapte'], [2, 'o dată la 2 zile'], [3, 'o dată la 3 zile'], [7, 'o dată pe săptămână']].map(([v, l]) => `<option value="${v}" ${(CP.every || 3) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn" id="cp-sadd">+ Adaugă site</button><button type="button" class="btn btn-primary" id="cp-ssave" style="margin-left:auto">Salvează</button></div>`;
-  box.hidden = false;
-  qs('#cp-sadd').onclick = () => qs('#cp-srows').insertAdjacentHTML('beforeend', row({}));
+  const row = s => `<div class="cp-srow"><label><span>Nume</span><input class="cl-chip" data-k="name" placeholder="ex. Spy Shop" value="${escapeHtml(s.name || '')}"></label><label><span>Adresa site-ului</span><input class="cl-chip" data-k="base" placeholder="https://www.site.ro" value="${escapeHtml(s.base || '')}" inputmode="url"></label><label><span>Harta site-ului (opțional)</span><input class="cl-chip" data-k="sitemap" placeholder="/sitemap.xml" value="${escapeHtml((s.sitemaps || [])[0] || '')}" inputmode="url"></label><div class="cp-srow-a"><label class="cp-sw"><input type="checkbox" data-k="on" ${s.on !== false ? 'checked' : ''}><span>Activ</span></label><button type="button" class="cp-mini del" data-cpdel>Șterge</button></div></div>`;
+  box.innerHTML = `<div class="cp-sites-h"><b>Magazine comparate</b><span>Site-urile care nu permit roboții sunt sărite automat.</span></div><div id="cp-srows">${S.map(row).join('')}</div>
+    <button type="button" class="cp-add" id="cp-sadd">+ Adaugă un magazin</button>
+    <label class="cp-every"><span>Verificare automată, noaptea între 2 și 6</span><select class="cl-chip" id="cp-every">${[[1, 'în fiecare noapte'], [2, 'o dată la 2 zile'], [3, 'o dată la 3 zile'], [7, 'o dată pe săptămână']].map(([v, l]) => `<option value="${v}" ${(CP.every || 3) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="cp-sites-f"><button type="button" class="cp-btn" id="cp-scancel">Renunță</button><button type="button" class="cp-btn pri" id="cp-ssave">Salvează</button></div>`;
+  box.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
+  qs('#cp-sadd').onclick = () => { qs('#cp-srows').insertAdjacentHTML('beforeend', row({})); qs('#cp-srows').lastElementChild.querySelector('input').focus(); };
+  qs('#cp-scancel').onclick = cpSitesEdit;
   box.onclick = e => { const d = e.target.closest('[data-cpdel]'); if (d) d.closest('.cp-srow').remove(); };
   qs('#cp-ssave').onclick = async () => {
     const sites = [...box.querySelectorAll('.cp-srow')].map(r => { const v = k => r.querySelector(`[data-k="${k}"]`); return { name: v('name').value.trim(), base: v('base').value.trim(), sitemaps: v('sitemap').value.trim() ? [v('sitemap').value.trim()] : [], on: v('on').checked, id: (S.find(x => x.base === v('base').value.trim()) || {}).id }; }).filter(s => s.base);
-    try { const j = await clApi('/ops/compare/sites', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sites, every: +qs('#cp-every').value }) }); CP.sites = j.sites; CP.every = j.every; box.hidden = true; toast('Site-urile au fost salvate'); cpRender(); } catch (e) { toast(e.message, 'err'); }
+    try { const j = await clApi('/ops/compare/sites', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sites, every: +qs('#cp-every').value }) }); CP.sites = j.sites; CP.every = j.every; cpSitesEdit(); toast('Setările au fost salvate'); cpRender(); } catch (e) { toast(e.message, 'err'); }
   };
 }
 async function cpRun(site) { try { const j = await clApi('/ops/compare/run' + (site ? '?site=' + encodeURIComponent(site) : ''), { method: 'POST' }); const n = (CP.sites || []).filter(s => (j.sites || []).includes(s.id)).map(s => s.name); toast('Am pornit verificarea' + (n.length ? ': ' + n.join(', ') : '') + ' — durează câteva minute'); setTimeout(cpLoad, 1500); } catch (e) { toast(e.message, 'err'); } }
 qs('#cp-run').addEventListener('click', () => cpRun(''));
-qs('#cp-st').addEventListener('click', e => { const a = e.target.closest('[data-cprun]'); if (a) { e.preventDefault(); cpRun(a.dataset.cprun); } });
+qs('#cp-srcs').addEventListener('click', e => { const a = e.target.closest('[data-cprun]'); if (a) cpRun(a.dataset.cprun); });
 qs('#cp-sites-btn').addEventListener('click', cpSitesEdit);
-qs('#cp-q').addEventListener('input', cpRender);
-document.querySelectorAll('#cp-f button').forEach(b => b.addEventListener('click', () => { cpF = b.dataset.f; document.querySelectorAll('#cp-f button').forEach(x => x.classList.toggle('on', x === b)); cpRender(); }));
+qs('#cp-q').addEventListener('input', () => { cpMax = 60; cpRender(); });
+qs('#cp-stats').addEventListener('click', e => { const k = e.target.closest('[data-f]'); if (!k) return; cpF = k.dataset.f; cpMax = 60; cpRender(); });
 
 function renderShopDash() {
   const box = qs('#sd-kpi'); if (!box || !ops) return;
