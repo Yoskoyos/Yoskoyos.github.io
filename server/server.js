@@ -2650,7 +2650,9 @@ function robotsOk(rules, pth) {   // cea mai lungă potrivire câștigă; la ega
   return !best || best.allow;
 }
 const compNum = s => { s = String(s || '').replace(/\s|&nbsp;/g, ''); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); else s = s.replace(/,(?=\d{3}\b)/g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) && n > 0.5 && n < 500000 ? Math.round(n * 100) / 100 : 0; };
-function compPrice(html) {   // prețul de pe o pagină de produs: JSON-LD → meta → Magento → data-price-amount
+function compPrice(html) {   // prețul de vânzare de pe o pagină de produs: Magento (prețul afișat) → JSON-LD → meta → data-price-amount
+  const mg0 = html.search(/id=["']product-price-\d+["']/i);   // Magento: prețul efectiv afișat (JSON-LD de acolo poate fi PRP-ul producătorului)
+  if (mg0 >= 0) { const seg = html.slice(mg0, mg0 + 400).replace(/<sup[^>]*>\s*/gi, ',').replace(/<[^>]+>/g, ' ').replace(/^[^>]*>/, ''); const m = /(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:[.,]\s*(\d{2}))?/.exec(seg); if (m) { const p = compNum(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : '')); if (p) return p; } }
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
     const st = [j]; while (st.length) { const o = st.pop(); if (!o || typeof o !== 'object') continue; if (Array.isArray(o)) { st.push(...o); continue; }
@@ -2701,29 +2703,35 @@ async function compRun(force, force2, only) {
         if (!robotsOk(rules, '/')) { log.push('robots.txt nu permite roboții pe acest site — îl sar'); c.log[site.id] = { at: Date.now(), ok: false, msg: log }; continue; }
         const all = await compSitemap(site, log);
         const bySlug = all.map(x => { let p; try { p = new URL(x); } catch { return null; } return { url: x, path: p.pathname, slug: '-' + compKey(p.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html?$/i, '')) + '-' }; }).filter(Boolean);
+        const BAD = /resigilat|desigilat|second[- ]?hand|\bfolosit|\buzat|\boutlet\b|refurb|recondi|\bexpus\b|\bdemo\b|returnat|ambalaj deteriorat|oversea|\bimport\b|import paralel/i;
+        const KIT = /\bkit\b|set complet|sistem complet|\+\s*(?:comunicator|tastatur|sirena|hdd|hard|monitor|camer|card|nvr|dvr)/i;
         const todo = [];
         for (const x of mine) {
           const keys = compKeys(x.model || x.sku); let hits = [];
-          for (const k of keys) { hits = bySlug.filter(s => s.slug.includes('-' + k + '-')).sort((a, b) => a.slug.length - b.slug.length).slice(0, 3); if (hits.length) break; }
+          for (const k of keys) { hits = bySlug.filter(s => s.slug.includes('-' + k + '-') && !BAD.test(s.slug)).sort((a, b) => a.slug.length - b.slug.length).slice(0, 3); if (hits.length) break; }
           if (hits.length) todo.push({ x, hits });
         }
         found = todo.length; compProg.total = Math.min(todo.length, COMP_MAX_PAGES);
+        const seen = new Set(), netFail = new Set();
         for (const { x, hits } of todo) {
           compProg.done++; if (pages >= COMP_MAX_PAGES) break;
           for (const hit of hits) {
             if (!robotsOk(rules, hit.path)) continue;
             await compSleep(COMP_GAP); pages++;
             const r = await compGet(hit.url, 6e6); const prev = (c.items[x.id] || {})[site.id];
-            if (r.st !== 200) { if (prev && prev.url === hit.url) prev.stale = true; continue; }
+            if (r.st !== 200) { netFail.add(x.id); if (prev && prev.url === hit.url) prev.stale = true; continue; }
             const head = [/<title[^>]*>([\s\S]*?)<\/title>/i, /<h1[^>]*>([\s\S]*?)<\/h1>/i, /property=["']og:title["'][^>]*content=["']([^"']*)/i, /itemprop=["'](?:sku|mpn|model)["'][^>]*content=["']([^"']*)/i].map(re => (re.exec(r.body) || [])[1] || '').join(' | ').replace(/<[^>]+>/g, ' ');
             if (!compSame(x.model || x.sku, head)) continue;   // pagina nu e chiar produsul nostru (alt model/variantă)
+            if (BAD.test(head)) continue;   // resigilat / second-hand / import paralel — nu e un preț comparabil
+            if (KIT.test(head.split('|')[0]) && !KIT.test(x.name || '')) continue;   // kit sau pachet, nu produsul singur
             const p = compPrice(r.body); if (!p) { log.push('preț negăsit: ' + hit.url); break; }
             const title = ((/<title[^>]*>([^<]*)/i.exec(r.body) || [])[1] || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-            c.items[x.id] = c.items[x.id] || {}; c.items[x.id][site.id] = { url: hit.url, price: p, at: Date.now(), title }; priced++;
+            c.items[x.id] = c.items[x.id] || {}; c.items[x.id][site.id] = { url: hit.url, price: p, at: Date.now(), title }; priced++; seen.add(x.id);
             if (priced % 25 === 0) compSave(c);
             break;
           }
         }
+        if (pages < COMP_MAX_PAGES) for (const id of Object.keys(c.items)) { const e = c.items[id][site.id]; if (e && !seen.has(id) && !netFail.has(id)) delete c.items[id][site.id]; }   // prețuri care nu mai sunt valabile (potrivire greșită sau produs scos)
         log.unshift(`${all.length} produse în harta site-ului, ${found} potriviri după cod, ${priced} prețuri citite (${pages} pagini, ${Math.round((Date.now() - t0) / 60000)} min)`);
         c.log[site.id] = { at: Date.now(), ok: true, msg: log.slice(0, 40), found, priced };
       } catch (e) { c.log[site.id] = { at: Date.now(), ok: false, msg: ['Eroare: ' + e.message] }; }
