@@ -1540,7 +1540,7 @@ function cdocRecur(v) {
   for (const x of a) {
     const m = String(x).trim().match(/^(\d{1,2})[.\/-](\d{1,2})$/); if (!m) continue;
     let [d, mo] = [+m[1], +m[2]]; if (/^\d{2}-\d{2}$/.test(String(x).trim())) [mo, d] = [+m[1], +m[2]];   // „07-15” = lună-zi
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) out.add(String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1]) out.add(String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
   }
   return [...out].sort().slice(0, 12);
 }
