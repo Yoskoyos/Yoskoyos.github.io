@@ -670,8 +670,9 @@ function evaluateNvr(key, nvr, res) {
     }
   }
 
-  if (st.status !== 'online') st.since = now;
-  st.status = Object.values(st.cams).some(v => v === 'err') ? 'warning' : 'online';
+  const nst = Object.values(st.cams).some(v => v === 'err') ? 'warning' : 'online';
+  if (st.status !== nst) st.since = now;   // „din” se schimbă doar la tranziție (înainte se reseta la fiecare verificare în „warning”)
+  st.status = nst;
   st.lastCheck = now; st.lastSeen = now;
   return lines;
 }
