@@ -3079,6 +3079,11 @@ html,body{overflow-x:hidden}
         <div class="fg"><label for="cd-expires">Valabil până la</label><input type="date" id="cd-expires"></div>
       </div>
       <div class="cm-hint">Lasă „Valabil până la” gol dacă actul nu expiră. Dacă are dată, primești alertă înainte de expirare.</div>
+      <div class="f2">
+        <div class="fg"><label for="cd-recur">Termen care se repetă în fiecare an</label><input type="text" id="cd-recur" placeholder="ex. 15.07, 15.12" inputmode="numeric" autocomplete="off"></div>
+        <div class="fg"><label for="cd-remind">Anunță-mă cu (zile înainte)</label><input type="number" id="cd-remind" min="0" max="120" placeholder="implicit 30 și 7" inputmode="numeric"></div>
+      </div>
+      <div class="cm-hint">Pentru raportări sau plăți periodice: scrie zilele din an (zi.lună). Aplicația pune singură următorul termen și te anunță pe Telegram și pe telefon.</div>
       <div class="fg"><label for="cd-notes">Observații</label><textarea id="cd-notes" rows="2"></textarea></div>
       <div class="cm-sec">Fișiere</div>
       <div class="cm-files" id="cd-files"></div>
@@ -5400,14 +5405,18 @@ const CD_IC = { inregistrare: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/
   personal: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11l2 2 4-4"/>', altele: '<path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>' };
 qs('#cd-cat').innerHTML = Object.entries(CD_CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 const cdDays = exp => Math.round((new Date(exp + 'T00:00:00') - new Date(todayYmd() + 'T00:00:00')) / 864e5);
+const cdLim = d => +d.remindDays || 30;
+const cdRecTxt = d => (d.recur || []).map(md => md.slice(3) + '.' + md.slice(0, 2)).join(', ');
 function cdState(d) {
   if (!d.expires) return { cls: 'ok', txt: 'fără expirare', n: 9999 };
   const n = cdDays(d.expires);
+  if ((d.recur || []).length) return n < 0 ? { cls: 'late', txt: 'termen depășit ' + fmtDate(d.expires), n } : n === 0 ? { cls: 'late', txt: 'termen azi', n }
+       : n <= cdLim(d) ? { cls: 'soon', txt: `termen în ${n} ${n === 1 ? 'zi' : 'zile'}`, n } : { cls: 'ok', txt: 'următorul termen ' + fmtDate(d.expires), n };
   return n < 0 ? { cls: 'late', txt: 'expirat ' + fmtDate(d.expires), n } : n === 0 ? { cls: 'late', txt: 'expiră azi', n }
        : n <= 30 ? { cls: 'soon', txt: `expiră în ${n} ${n === 1 ? 'zi' : 'zile'}`, n } : { cls: 'ok', txt: 'valabil până ' + fmtDate(d.expires), n };
 }
 function cdUpdateBadge() {
-  const n = (cdocs || []).filter(d => d.expires && cdDays(d.expires) <= 30).length;
+  const n = (cdocs || []).filter(d => d.expires && cdDays(d.expires) <= cdLim(d)).length;
   const b = qs('#cd-badge'); b.style.display = n ? '' : 'none'; b.textContent = n;
 }
 async function loadCDocs(force) {
@@ -5422,7 +5431,7 @@ function renderCDocs() {
   cdUpdateBadge();
   const q = qs('#cd-search').value.trim().toLowerCase();
   const list = cdocs.filter(d => !q || [d.title, d.number, d.issuer, d.notes, CD_CATS[d.cat]].join(' ').toLowerCase().includes(q));
-  const warn = cdocs.filter(d => d.expires && cdDays(d.expires) <= 30).sort((a, b) => a.expires.localeCompare(b.expires));
+  const warn = cdocs.filter(d => d.expires && cdDays(d.expires) <= cdLim(d)).sort((a, b) => a.expires.localeCompare(b.expires));
   qs('#cd-alert').innerHTML = warn.length ? '⚠️ ' + warn.map(d => `<b>${escapeHtml(d.title)}</b> — ${escapeHtml(cdState(d).txt)}`).join('<br>') : '';
   if (!cdocs.length) { qs('#cd-list').innerHTML = '<div class="cl-empty">Niciun act încă.<br>Apasă „Adaugă act” și încarcă primul document — de exemplu certificatul de înregistrare sau licența de la Poliție.</div>'; return; }
   if (!list.length) { qs('#cd-list').innerHTML = '<div class="cl-empty">Niciun act găsit.</div>'; return; }
@@ -5459,6 +5468,7 @@ function openCdocModal(d) {
   qs('#cd-name').value = cdDraft.title || ''; qs('#cd-cat').value = cdDraft.cat || 'altele';
   qs('#cd-number').value = cdDraft.number || ''; qs('#cd-issuer').value = cdDraft.issuer || '';
   qs('#cd-issued').value = cdDraft.issued || ''; qs('#cd-expires').value = cdDraft.expires || ''; qs('#cd-notes').value = cdDraft.notes || '';
+  qs('#cd-recur').value = cdRecTxt(cdDraft); qs('#cd-remind').value = cdDraft.remindDays || '';
   qs('#cd-delete').style.display = d ? '' : 'none'; renderCdFiles();
   qs('#cdoc-modal').classList.remove('hidden');
   if (!d) setTimeout(() => qs('#cd-name').focus(), 50);
@@ -5468,7 +5478,9 @@ async function cdSave(stay) {
   const title = qs('#cd-name').value.trim();
   if (!title) { toast('Scrie denumirea actului', 'warn'); qs('#cd-name').focus(); return false; }
   const body = { title, cat: qs('#cd-cat').value, number: qs('#cd-number').value.trim(), issuer: qs('#cd-issuer').value.trim(),
-                 issued: qs('#cd-issued').value, expires: qs('#cd-expires').value, notes: qs('#cd-notes').value.trim() };
+                 issued: qs('#cd-issued').value, expires: qs('#cd-expires').value, notes: qs('#cd-notes').value.trim(),
+                 recur: qs('#cd-recur').value.trim(), remindDays: qs('#cd-remind').value };
+  if (body.recur && cdDraft.recur && cdRecTxt(cdDraft) !== body.recur && body.expires === (cdDraft.expires || '')) body.expires = '';   // termene noi → serverul pune următorul
   try {
     const r = cdDraft.id ? await clApi('/company-docs/' + encodeURIComponent(cdDraft.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
                          : await clApi('/company-docs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

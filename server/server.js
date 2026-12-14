@@ -1533,14 +1533,35 @@ const CDOCS_DIR = path.join(BASE_DIR, 'company-docs');
 const CDOC_CATS = ['inregistrare', 'licente', 'fiscal', 'banca', 'asigurari', 'contracte', 'personal', 'altele'];
 function loadCDocs() { try { const c = JSON.parse(fs.readFileSync(CDOCS_FILE, 'utf8')); return c && typeof c === 'object' ? c : {}; } catch { return {}; } }
 function saveCDocs(all) { const tmp = CDOCS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(all, null, 2), { mode: 0o600 }); fs.renameSync(tmp, CDOCS_FILE); }
+/* termene care se repetă în fiecare an (ex. raportarea la Poliție: 15.07 și 15.12) — „MM-DD” */
+function cdocRecur(v) {
+  const a = Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/);
+  const out = new Set();
+  for (const x of a) {
+    const m = String(x).trim().match(/^(\d{1,2})[.\/-](\d{1,2})$/); if (!m) continue;
+    let [d, mo] = [+m[1], +m[2]]; if (/^\d{2}-\d{2}$/.test(String(x).trim())) [mo, d] = [+m[1], +m[2]];   // „07-15” = lună-zi
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) out.add(String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
+  }
+  return [...out].sort().slice(0, 12);
+}
+function cdocNext(recur, from) {     // următoarea dată ≥ from (YYYY-MM-DD)
+  const y = +from.slice(0, 4); let best = '';
+  for (const yy of [y, y + 1]) for (const md of recur) { const d = yy + '-' + md; if (d >= from && (!best || d < best)) best = d; }
+  return best;
+}
 function cleanCDoc(b, prev) {
-  const exp = ymd(b.expires);
+  const recur = cdocRecur(b.recur);
+  const remindDays = Math.max(0, Math.min(120, parseInt(b.remindDays, 10) || 0));
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+  let exp = ymd(b.expires);
+  if (recur.length && (!exp || exp < today)) exp = cdocNext(recur, today);
   return {
     id: prev ? prev.id : newId(),
     title: str(b.title, 200).trim(), cat: CDOC_CATS.includes(b.cat) ? b.cat : 'altele',
     number: str(b.number, 120), issuer: str(b.issuer, 200), issued: ymd(b.issued), expires: exp, notes: str(b.notes, 4000),
     files: prev ? (prev.files || []) : [],
-    reminded: prev && prev.expires === exp ? (prev.reminded || {}) : {},
+    recur, remindDays,
+    reminded: prev && prev.expires === exp && (prev.remindDays || 0) === remindDays ? (prev.reminded || {}) : {},
     createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
   };
 }
@@ -4162,19 +4183,22 @@ async function cdocReminders(db) {
     const ucfg = ((db.configs || {})[user] || {}).cfg || {};
     const lines = [];
     for (const d of (list || [])) {
+      const rec = Array.isArray(d.recur) && d.recur.length;
+      if (rec && (!d.expires || cdocDaysLeft(d.expires) < -1)) { d.expires = cdocNext(d.recur, today); d.reminded = {}; changed = true; }   // termenul a trecut → următorul
       if (!d.expires) continue;
-      const left = cdocDaysLeft(d.expires);
-      const thr = left <= 0 ? 0 : left <= 1 ? 1 : left <= 7 ? 7 : left <= 30 ? 30 : null;
+      const left = cdocDaysLeft(d.expires), rd = +d.remindDays || 0;
+      const thr = left <= 0 ? 0 : left <= 1 ? 1 : rd ? (left <= rd ? rd : null) : left <= 7 ? 7 : left <= 30 ? 30 : null;
       if (thr === null || left < -1) continue;
       d.reminded = d.reminded || {};
       if (d.reminded[thr]) continue;
       d.reminded[thr] = today; changed = true;
       const dt = d.expires.split('-').reverse().join('.');
+      if (rec) { lines.push(left <= 0 ? `🔴 ${d.title} — termenul e azi (${dt})` : `⏰ ${d.title} — termen în ${left} ${left === 1 ? 'zi' : 'zile'} (${dt})`); continue; }
       lines.push(left < 0 ? `🔴 ${d.title} — a expirat (${dt})` : left === 0 ? `🔴 ${d.title} — expiră azi (${dt})` : `🟠 ${d.title} — expiră în ${left} ${left === 1 ? 'zi' : 'zile'} (${dt})`);
     }
     if (!lines.length) continue;
-    await tgSend(ucfg, `📄 <b>Acte firmă — expirări</b>\n\n${lines.map(escHtml).join('\n')}`);
-    await pushSend(user, '📄 Acte firmă — expirări', lines.join('\n'), { tag: 'yca-cdoc-' + today, urgency: 'normal', url: '/?tab=clients&v=docs' });
+    await tgSend(ucfg, `📄 <b>Acte firmă — termene și expirări</b>\n\n${lines.map(escHtml).join('\n')}`);
+    await pushSend(user, '📄 Acte firmă — termene și expirări', lines.join('\n'), { tag: 'yca-cdoc-' + today, urgency: 'normal', url: '/?tab=clients&v=docs' });
   }
   if (changed) saveCDocs(all);
 }
