@@ -3859,9 +3859,13 @@ function checkNvr(nvr){
 
         resolve(result);
 
-      } else {
-        // e.g. 403, 500 — proxy reached NVR but got unexpected status
+      } else if (r.status === 502 || r.status === 504 || r.status >= 520) {
+        // proxy-ul nu a ajuns la NVR (eroare de conexiune / timeout) → nu răspunde
         result.online = false;
+        resolve(result);
+      } else {
+        // 403, 500, 503… = NVR-ul a răspuns (ocupat / acces limitat) → e pornit și accesibil, doar fără detalii acum
+        result.online = true; result.limited = true;
         resolve(result);
       }
     } catch(e) {
@@ -3885,6 +3889,17 @@ function startMonitor(){
 function stopMonitor(){ if(monitorTimer){ clearInterval(monitorTimer); monitorTimer=null; } }
 
 const _checking = new Set();
+let _srvMon = { at: 0, list: [] };
+async function srvMonState(id){
+  try {
+    if (Date.now() - _srvMon.at > 60000) {
+      const a = getAuth(); if (!a || !a.token) return null;
+      const r = await fetch(getProxyBase() + '/monitor', { headers: { 'Authorization': 'Bearer ' + a.token } });
+      _srvMon = { at: Date.now(), list: r.ok ? ((await r.json()).nvrs || []) : [] };
+    }
+    return _srvMon.list.find(x => String(x.id) === String(id)) || null;
+  } catch { return null; }
+}
 async function checkAll(){
   updateHdrStatus('checking');
   let hasErr = false, hasWarn = false;
@@ -3894,8 +3909,18 @@ async function checkAll(){
     const prevStatus = nvr.status;
     if (_checking.has(nvr.id)) continue; // skip if previous check still running
     _checking.add(nvr.id);
-    const res = await checkNvr(nvr);
+    let res = await checkNvr(nvr);
+    if (!res.online) { await new Promise(r => setTimeout(r, 2000)); res = await checkNvr(nvr); }   // a doua încercare înainte de „nu răspunde”
+    if (!res.online) {
+      // a treia părere: monitorul de pe server verifică același NVR din 5 în 5 minute
+      const sv = await srvMonState(nvr.id);
+      if (sv && (sv.status === 'online' || sv.status === 'warning') && Date.now() - Date.parse(sv.lastCheck || 0) < 12 * 60000) {
+        res = { online: true, limited: true, cams: [], hdds: [], viaServer: true };
+      }
+    }
     _checking.delete(nvr.id);
+    nvrs[idx].failCnt = res.online ? 0 : (nvrs[idx].failCnt || 0) + 1;
+    if (!res.online && nvrs[idx].failCnt < 2 && prevStatus && prevStatus !== 'offline' && prevStatus !== 'unknown') continue;   // o singură verificare ratată nu înseamnă offline
 
     nvrs[idx].lastSeen = res.online ? ts() : nvr.lastSeen;
     const prevCamsSnap = Array.isArray(nvr.cams) ? nvr.cams.slice() : [];   // starea de dinainte (pt. alerte)
