@@ -7671,15 +7671,18 @@ function renderCatalog() {
   hydrateAuthImgs(list);
 }
 const _authImg = new Map();
+// pozele se descarcă doar când ajung pe ecran (altfel sute de poze țin pe loc restul aplicației)
+const _authIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { _authIO.unobserve(e.target); loadAuthImg(e.target); } }), { rootMargin: '300px' }) : null;
+async function loadAuthImg(im) {
+  const a = getAuth(), u = im.dataset.authsrc; if (!u || !a) return; im.removeAttribute('data-authsrc');
+  try {
+    if (!_authImg.has(u)) _authImg.set(u, fetch(u, { headers: { Authorization: 'Bearer ' + a.token } }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
+    im.src = await _authImg.get(u);
+  } catch { _authImg.delete(u); im.alt = 'poză indisponibilă'; }
+}
 function hydrateAuthImgs(root) {
-  const a = getAuth(); if (!root || !a) return;
-  root.querySelectorAll('img[data-authsrc]').forEach(async im => {
-    const u = im.dataset.authsrc; im.removeAttribute('data-authsrc');
-    try {
-      if (!_authImg.has(u)) _authImg.set(u, fetch(u, { headers: { Authorization: 'Bearer ' + a.token } }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
-      im.src = await _authImg.get(u);
-    } catch { _authImg.delete(u); im.alt = 'poză indisponibilă'; }
-  });
+  if (!root || !getAuth()) return;
+  root.querySelectorAll('img[data-authsrc]').forEach(im => { if (_authIO && !_authImg.has(im.dataset.authsrc)) _authIO.observe(im); else loadAuthImg(im); });
 }
 function ctFiles() { qs('#ctm-files').innerHTML = opFilesHtml('catalog', ctDraft).replace(/<img src="([^"]+)"/g, (m, u) => `<img data-authsrc="${u.replace(/[?&]token=[^"&]*/, '')}"`); hydrateAuthImgs(qs('#ctm-files')); }
 function openCatalogModal(x) {
