@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ro">
+<html lang="ro" data-ui="placi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Supraveghere ERP">
 <meta name="theme-color" content="#0a0b0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
 
 <style>
 .nav-tab .lbl-d{display:none}
@@ -1820,6 +1820,7 @@ html,body{overflow-x:hidden}
   </div>
 </div>
 <div id="toast-wrap"></div>
+<nav id="tabbar" aria-label="Meniu principal"></nav>
 <div id="sys-pop" class="sys-pop" role="dialog" aria-label="Starea serverului" hidden>
   <div class="sys-hd"><b>Starea serverului</b><span id="sys-state">Se verifică…</span></div>
   <div id="sys-rows" class="sys-rows"></div>
@@ -1884,6 +1885,7 @@ html,body{overflow-x:hidden}
 
     <!-- ── Dashboard ── -->
     <div class="panel on" id="panel-dashboard">
+      <div id="home"><div class="hm-hd"><h1 id="hm-hi">Bună ziua</h1></div><div class="hm-grid" id="hm-grid"></div></div>
       <div class="dash-sum" id="dash-summary" aria-live="polite"></div>
       <div class="status-bar" id="stat-bar">
         <div class="stat-card ok"><div class="stat-num" id="s-online">—</div><div class="stat-label">NVR Online</div></div>
@@ -1983,6 +1985,7 @@ html,body{overflow-x:hidden}
           <input type="search" class="cl-search" id="cl-search" placeholder="Caută după nume, telefon, adresă, CUI…" autocomplete="off">
           <div class="cl-filter">
             <button type="button" class="cl-chip on" data-f="all">Toți</button>
+            <button type="button" class="cl-chip" data-f="bad">Cu probleme</button>
           </div>
         </div>
         <div class="cl-sum" id="cl-sum"></div>
@@ -2438,6 +2441,23 @@ html,body{overflow-x:hidden}
           </select>
         </div>
         <div class="form-row">
+          <div>
+            <div class="form-label">Aspect</div>
+            <div class="form-hint">Cel nou, cu plăci, sau cel de dinainte</div>
+          </div>
+          <select class="form-input" id="s-ui" style="width:120px">
+            <option value="">Nou (plăci)</option>
+            <option value="vechi">Vechi</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div>
+            <div class="form-label">Numele tău</div>
+            <div class="form-hint">Apare în salutul de pe Acasă</div>
+          </div>
+          <input class="form-input" id="s-hello" type="text" maxlength="30" autocomplete="given-name" style="width:120px">
+        </div>
+        <div class="form-row ui-old">
           <div>
             <div class="form-label">Fundal</div>
             <div class="form-hint">Aspectul din spatele cardurilor</div>
@@ -4070,6 +4090,7 @@ async function checkAll(){
    RENDER
 ═══════════════════════════════════════ */
 function renderAll(){
+  try { renderHome(); } catch {}
   renderSummary();
   renderStats();
   renderDashNvrs();
@@ -4309,14 +4330,8 @@ function loadChThumbs(container){
 
 // Rezumat sus pe Dashboard: „Totul funcționează” sau lista problemelor (atingi → deschide NVR-ul)
 const HDD_FINE = ['ok','idle','unknown','normal','sleep','standby'];
-function renderSummary(){
-  const el = qs('#dash-summary'); if (!el) return;
-  if (!nvrs.length) { el.className = 'dash-sum'; el.innerHTML = ''; return; }
-  if (nvrs.every(n => !n.status || n.status === 'unknown')) {
-    el.className = 'dash-sum info';
-    el.innerHTML = `<div class="sum-ic"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div><div><div class="sum-title">Se verifică NVR-urile…</div><div class="sum-sub">${nvrs.length} NVR-uri</div></div>`;
-    return;
-  }
+// Problemele tuturor NVR-urilor (offline, camere, HDD, înregistrare), cele grave primele
+function nvrProblems(){
   const probs = [];
   for (const n of nvrs) {
     const camsArr = Array.isArray(n.cams) ? n.cams.slice(0, n.channels) : [];
@@ -4334,6 +4349,17 @@ function renderSummary(){
       if (rb.length) probs.push({ n, sev: 1, txt: (rb.length === 1 ? '1 cameră nu înregistrează' : `${rb.length} camere nu înregistrează`) + ' · ' + rb.map(x => 'CH' + x.ch).join(', ') });
     }
   }
+  return probs.sort((a, b) => a.sev - b.sev);
+}
+function renderSummary(){
+  const el = qs('#dash-summary'); if (!el) return;
+  if (!nvrs.length) { el.className = 'dash-sum'; el.innerHTML = ''; return; }
+  if (nvrs.every(n => !n.status || n.status === 'unknown')) {
+    el.className = 'dash-sum info';
+    el.innerHTML = `<div class="sum-ic"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div><div><div class="sum-title">Se verifică NVR-urile…</div><div class="sum-sub">${nvrs.length} NVR-uri</div></div>`;
+    return;
+  }
+  const probs = nvrProblems();
   if (!probs.length) {
     const cams = nvrs.reduce((s, n) => s + (n.activeCams || 0), 0);
     el.className = 'dash-sum ok';
@@ -5072,6 +5098,106 @@ async function loadClients(force) {
   catch (e) { list.innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}</div>`; qs('#cl-sum').textContent = ''; }
 }
 
+/* ── Clienți, aspectul nou: ce NVR-uri are fiecare și dacă merg ── */
+const clPlain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const CL_STOP = new Set('asociatia asociatie asociatiei proprietari proprietarilor locatari bloc bl scara scarile sector sectorul bucuresti ilfov strada aleea bulevardul numarul online birouri parcare depozit platforma srl societatea firma prelungirea'.split(' '));
+// cuvintele care deosebesc un nume: „tenq”, „margelelor”, „c2”, „98a” (nu „asociația”, „bloc”, „sector 6”)
+const clTokens = t => [...new Set(clPlain(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w && !CL_STOP.has(w) && (/^[a-z]{4,}$/.test(w) || /^[a-z]\d+$/.test(w) || /^\d+[a-z]$/.test(w))))];
+function clNvrs(c, guess) {
+  if (!c) return [];
+  const id = c.equip && c.equip.nvrId ? String(c.equip.nvrId) : '', tk = clTokens(c.name);
+  // legătura din fișă contează doar dacă NVR-ul nu e trecut și la alți clienți (altfel nu știm al cui e)
+  const own = !guess && id && (clients || []).filter(x => x.equip && String(x.equip.nvrId || '') === id).length === 1;
+  return nvrs.filter(n => (own && String(n.id) === id) || (tk.length && clTokens(n.name).some(w => tk.includes(w))));
+}
+function clNice(name) {
+  let t = String(name || '').trim(); const as = /^asocia[tțţ]i[ae]\s+(de\s+)?(proprietari(lor)?|locatari(lor)?)\s+/i;
+  const isAs = as.test(t); t = t.replace(as, '') || t;
+  if (t === t.toUpperCase() || t === t.toLowerCase()) t = t.toLowerCase().replace(/[^\s,.\-"„”()]+/g, w => /\d/.test(w) || /^(srl|sa|pfa|snc|s|r|l|a)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
+  return { t: t.charAt(0).toUpperCase() + t.slice(1), isAs };
+}
+const clIni = t => (/\b([a-z]?\d+[a-z]?)\b/i.exec(t) || [])[1] ? /\b([a-z]?\d+[a-z]?)\b/i.exec(t)[1].toUpperCase().slice(0, 3) : t.split(/[^\p{L}]+/u).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const roN = (n, one, many) => n === 1 ? '1 ' + one : n + (n % 100 >= 20 || (n && n % 100 === 0) ? ' de ' : ' ') + many;
+function nvrCams(n) { const L = Array.isArray(n.cams) ? n.cams.slice(0, n.channels).filter(c => c && c !== 'free') : []; return L.length || n.activeCams || 0; }
+function nvrsState(L) {
+  if (!L.length) return null;
+  const down = L.filter(n => n.status === 'offline'), auth = L.filter(n => n.status === 'auth'), P = nvrProblems().filter(p => L.includes(p.n));
+  if (down.length) return { r: 0, cls: 'bad', txt: L.length > 1 ? `${down.length} din ${L.length} nu răspund` : 'Nu răspunde' };
+  if (auth.length) return { r: 0, cls: 'bad', txt: 'Parolă greșită' };
+  const off = L.reduce((t, n) => t + (Array.isArray(n.cams) ? n.cams.slice(0, n.channels).filter(c => c === 'err').length : 0), 0);
+  if (off) return { r: 1, cls: 'warn', txt: off === 1 ? '1 cameră picată' : roN(off, 'cameră', 'camere') + ' picate' };
+  if (P.length) return { r: 1, cls: 'warn', txt: /HDD/.test(P[0].txt) ? 'Hard disk' : 'Nu înregistrează' };
+  if (L.every(n => !n.status || n.status === 'unknown')) return { r: 3, cls: 'wait', txt: 'Se verifică' };
+  return { r: 2, cls: 'ok', txt: 'În regulă' };
+}
+const nvrsTxt = L => { const c = L.reduce((t, n) => t + nvrCams(n), 0); return [L.length > 1 ? roN(L.length, 'NVR', 'NVR-uri') : '', c ? roN(c, 'cameră', 'camere') : ''].filter(Boolean).join(', '); };
+function renderClientsNew(list, q) {
+  const all = clients.map(c => { const L = clNvrs(c), nm = clNice(c.name); return { c, L, nm, st: nvrsState(L) }; });
+  const used = new Set(all.flatMap(x => x.L.map(n => n.id)));
+  const rank = x => x.st ? x.st.r : 3, cmp = (a, b) => (rank(a) < 2 || rank(b) < 2 ? Math.min(rank(a), 2) - Math.min(rank(b), 2) : 0) || a.nm.t.localeCompare(b.nm.t, 'ro', { numeric: true });
+  let rows = all, free = roleCan('nvr') ? nvrs.filter(n => !used.has(n.id)).map(n => ({ n, L: [n], nm: { t: n.name }, st: nvrsState([n]) })) : [];
+  const chip = document.querySelector('.cl-chip[data-f="bad"]'), nBad = [...rows, ...free].filter(x => rank(x) < 2).length; if (chip) chip.textContent = nBad ? `Cu probleme (${nBad})` : 'Cu probleme';
+  if (clFilter === 'bad') { rows = rows.filter(x => rank(x) < 2); free = free.filter(x => rank(x) < 2); }
+  if (q) { const pq = clPlain(q); rows = rows.filter(({ c, L }) => clPlain([c.name, c.contact, c.phone, c.email, c.address, c.code, c.equip && c.equip.nvr, c.equip && c.equip.supplier, c.notes, ...L.map(n => n.name)].join(' ')).includes(pq)); free = free.filter(x => clPlain(x.n.name + ' ' + (x.n.loc || x.n.location || '')).includes(pq)); }
+  rows.sort(cmp); free.sort(cmp);
+  if (!rows.length && !free.length) { list.innerHTML = `<div class="cl-empty">${!clients.length ? 'Niciun client încă. Apasă <b>Adaugă client</b>.' : clFilter === 'bad' && !q ? 'Toate locațiile merg.' : 'Niciun client găsit.'}</div>`; return; }
+  const pill = st => st ? `<span class="cr-st ${st.cls}">${escapeHtml(st.txt)}</span>` : '';
+  const row = (attr, nm, sub, st) => `<div class="cr" role="button" tabindex="0" ${attr}><span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span><div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}</div>`;
+  list.innerHTML = (rows.length ? `<div class="cr-list">${rows.map(({ c, L, nm, st }) => row(`data-cid="${escapeHtml(c.id)}" title="${escapeHtml(c.name)}"`, nm, [
+      L.length ? escapeHtml(nvrsTxt(L)) : nm.isAs ? 'Asociație' : c.kind === 'pj' ? 'Firmă' : 'Persoană fizică',
+      c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a>` : '',
+      ].filter(Boolean).join(' · ') + (c.sub && c.sub.active && +c.sub.amount ? `<span class="cr-p"> · ${fmtLei(+c.sub.amount)}/lună</span>` : ''), st)).join('')}</div>` : '')
+    + (free.length ? `<h3 class="cr-h">Locații fără fișă de client</h3><div class="cr-list">${free.map(x => row(`data-fnid="${x.n.id}"`, x.nm, escapeHtml(nvrsTxt(x.L) || 'NVR'), x.st)).join('')}</div>` : '');
+  list.querySelectorAll('[data-fnid]').forEach(el => { const go = () => { goTab('dashboard'); focusNvr(parseInt(el.dataset.fnid)); }; el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+}
+
+/* ── Acasă, aspectul nou: câte o placă pentru fiecare secțiune ── */
+const HM_IC = { cam: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', doc: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', bag: 'M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', seap: 'M4 10l8-5 8 5M5 20h14M7 10v7M12 10v7M17 10v7', folder: 'M3 6h6l2 3h10v10H3z', bell: 'M6 9a6 6 0 0 1 12 0c0 7 2 8 2 8H4s2-1 2-8zM10 21h4', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', menu: 'M4 7h16M4 12h16M4 17h16' };
+const hmIc = (k, s = 26) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${HM_IC[k]}"/></svg>`;
+let hmD = {}, hmAt = 0, hmBusy = false;
+async function loadHome(force) {
+  if (hmBusy || (!force && Date.now() - hmAt < 120000) || !getAuth() || myRole() === 'client') return;
+  hmBusy = true; const D = { ...hmD };
+  const get = async (perm, path, fn) => { if (!roleCan(perm)) return; try { fn(await clApi(path)); } catch {} };
+  await Promise.all([
+    get('quotes', '/quotes', r => { const Q = r.quotes || []; quotes = Q; D.of = Q.filter(x => x.kind === 'contact' ? !x.handled : ['sent', 'viewed', 'clarify', 'answered'].includes(x.status)).length; }),
+    get('quotes', '/ops/offers', r => { D.of2 = (r.offers || []).filter(x => x.status === 'sent').length; }),
+    get('catalog', '/ops/shop-cfg', r => { D.or = (r.orders || []).filter(x => x.status === 'noua').length; D.or2 = (r.orders || []).filter(x => x.status === 'confirmata').length; }),
+    get('clients', '/clients', r => { clients = r.clients || []; D.cl = clients.length; }),
+    get('seap', '/seap', r => { const now = Date.now(); D.se = (r.items || []).filter(x => x.status === 'new' && (!x.deadline || Date.parse(x.deadline) > now)).length; D.seBid = (r.items || []).filter(x => x.status === 'applied').length; D.seErr = r.lastErr || ''; }),
+    get('docs', '/company-docs', r => { const L = (r.docs || []).filter(x => x.expires).map(x => ({ x, s: cdState(x) })).sort((a, b) => a.s.n - b.s.n); D.dc = L.filter(o => o.s.cls !== 'ok').length; D.dcN = L[0] || null; }),
+  ]);
+  hmD = D; hmAt = Date.now(); hmBusy = false; renderHome();
+}
+function renderHome() {
+  const el = qs('#hm-grid'); if (!el || document.documentElement.dataset.ui !== 'placi') return;
+  const h = new Date().getHours(), nm = cfg.hello || '', d = hmD, v = x => x == null ? '…' : x;
+  qs('#hm-hi').textContent = (h < 11 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara') + (nm ? ', ' + nm : '');
+  const P = nvrProblems(), wait = !nvrs.length || nvrs.every(n => !n.status || n.status === 'unknown'), cams = nvrs.reduce((t, n) => t + (n.activeCams || 0), 0);
+  const tile = (tab, cls, ic, n, t, sub) => `<button type="button" class="hm-t ${cls}" data-go="${tab}"><span class="hm-r">${hmIc(ic)}<b>${n}</b></span><span class="hm-l"><strong>${t}</strong><small>${escapeHtml(sub)}</small></span></button>`;
+  const T = [];
+  if (roleCan('nvr')) T.push(`<div class="hm-cam"><button type="button" class="hm-ch" data-go="nvrs"><span><strong>Camere</strong><small>${wait ? 'Se verifică…' : `${roN(cams, 'activă', 'active')} în ${roN(nvrs.length, 'locație', 'locații')}`}</small></span>${hmIc('cam', 30)}</button><div class="hm-ps">${
+    wait ? '' : P.length ? P.slice(0, 3).map(p => `<button type="button" class="hm-p ${p.sev ? 'warn' : 'bad'}" data-nid="${p.n.id}"><b>${escapeHtml(p.n.name)}</b><span>${escapeHtml(p.txt === 'NVR offline' ? 'nu răspunde' : p.txt)}</span></button>`).join('') + (P.length > 3 ? `<button type="button" class="hm-more" data-go="nvrs">Încă ${P.length - 3}</button>` : '') : '<div class="hm-p ok"><b>Toate locațiile merg</b></div>'}</div></div>`);
+  if (roleCan('quotes')) { const n = d.of == null ? null : d.of + (d.of2 || 0); T.push(tile('quotes', n ? 'hot' : '', 'doc', v(n), 'Oferte', n ? 'așteaptă răspuns' : n === 0 ? 'nimic în așteptare' : '')); }
+  if (roleCan('catalog')) T.push(tile('orders', d.or ? 'hot' : '', 'bag', v(d.or), 'Comenzi', d.or ? 'noi, de confirmat' : d.or2 ? d.or2 + ' de expediat' : d.or === 0 ? 'nicio comandă nouă' : ''));
+  if (roleCan('clients')) T.push(tile('clients', '', 'user', v(d.cl), 'Clienți', 'fișe și contracte'));
+  if (roleCan('seap')) T.push(tile('seap', d.se ? 'hot' : '', 'seap', v(d.se), 'SEAP', /403/.test(d.seErr || '') ? 'căutarea e blocată' : d.seErr ? 'căutarea are erori' : d.se ? 'anunțuri noi' : d.seBid ? d.seBid + ' urmărite' : 'niciun anunț nou'));
+  if (roleCan('docs')) T.push(tile('docs', d.dc ? 'hot' : 'good', 'folder', v(d.dc), 'Acte firmă', d.dcN ? (d.dc ? d.dcN.s.txt : 'următorul: ' + fmtDate(d.dcN.x.expires)) : 'fără termene'));
+  if (roleCan('nvr')) { const b = document.querySelector('.nav-tab[data-tab="alerts"] .badge'), n = b && b.style.display !== 'none' ? b.textContent.trim() || '0' : '0'; T.push(tile('alerts', '', 'bell', escapeHtml(n), 'Alerte', n === '0' ? 'toate citite' : 'necitite')); }
+  if (roleEdit('quotes')) T.push(`<button type="button" class="hm-a" data-act="offer">${hmIc('doc', 22)}Ofertă nouă</button>`);
+  if (roleEdit('clients')) T.push(`<button type="button" class="hm-a" data-act="client">${hmIc('user', 22)}Client nou</button>`);
+  const html = T.join(''); if (el._h !== html) { el._h = html; el.innerHTML = html; }
+}
+/* Bara de jos, pe telefon */
+function syncTabbar() {
+  const bar = qs('#tabbar'); if (!bar) return;
+  const L = [['dashboard', 'Acasă', 'home'], ['snapshots', 'Camere', 'cam'], ['quotes', 'Oferte', 'doc'], ['shop', 'Magazin', 'bag']].filter(([k]) => { const t = document.querySelector(`.nav-tab[data-tab="${k}"]`); return t && !t.classList.contains('role-hide'); });
+  const use = L.length >= 2 && document.documentElement.dataset.ui === 'placi'; document.documentElement.toggleAttribute('data-tabbar', use);
+  const on = (document.querySelector('.nav-tab.on') || { dataset: {} }).dataset.tab, cur = L.some(([k]) => k === on) ? on : 'menu';
+  const html = use ? [...L, ['menu', 'Meniu', 'menu']].map(([k, t, ic]) => `<button type="button" data-tb="${k}"${k === cur ? ' class="on" aria-current="page"' : ''}>${hmIc(ic, 23)}${t}</button>`).join('') : '';
+  if (bar._h !== html) { bar._h = html; bar.innerHTML = html; }
+}
+
 function renderClients() {
   const list = qs('#cl-list'); if (!list || !clients) return;
   const q = (qs('#cl-search').value || '').trim().toLowerCase();
@@ -5087,6 +5213,7 @@ function renderClients() {
                return days === null ? '<br><span style="color:var(--warn)">Nu ai făcut încă o copie de siguranță pe acest dispozitiv.</span>'
                     : days >= 30 ? `<br><span style="color:var(--warn)">Ultima copie de siguranță: acum ${days} zile.</span>` : ''; })()
     : '';
+  if (document.documentElement.dataset.ui === 'placi') return renderClientsNew(list, q);
   let rows = clients.slice().sort((a, b) => a.name.localeCompare(b.name, 'ro'));
   if (clFilter === 'due') rows = rows.filter(c => dueList.includes(c));
   if (q) rows = rows.filter(c => [c.name, c.contact, c.phone, c.email, c.address, c.code, c.equip && c.equip.nvr, c.equip && c.equip.supplier, c.notes].join(' ').toLowerCase().includes(q));
@@ -5136,7 +5263,7 @@ function cmFillNvrSelect(c) {
   let pick = c && c.equip && c.equip.nvrId ? String(c.equip.nvrId) : '';
   if (!pick && c && c.name) {
     const cn = norm(c.name);
-    const m = nvrs.find(n => { const nn = norm(n.name); return nn && cn && (cn.includes(nn) || nn.includes(cn) || cn.split(' ')[0] === nn.split(' ')[0]); });
+    const m = nvrs.find(n => { const nn = norm(n.name); return nn && cn && (cn.includes(nn) || nn.includes(cn)); }) || clNvrs(c, true)[0];
     if (m) pick = String(m.id);
   }
   sel.innerHTML = '<option value="">— niciunul —</option>' + nvrs.map(n => `<option value="${n.id}">${escapeHtml(n.name)}${n.model ? ' · ' + escapeHtml(n.model) : ''}</option>`).join('');
@@ -5946,6 +6073,8 @@ qs('#s-font').addEventListener('change', e=>{
   save(SK.cfg, cfg);
   applyFont(cfg.font);
 });
+qs('#s-ui').addEventListener('change', e => { cfg.ui = e.target.value; save(SK.cfg, cfg); applyUi(cfg.ui); try { pushSettings().catch(() => {}); } catch {} });
+qs('#s-hello').addEventListener('change', e => { cfg.hello = e.target.value.trim().slice(0, 30); save(SK.cfg, cfg); renderHome(); try { pushSettings().catch(() => {}); } catch {} });
 qs('#s-bg').addEventListener('change', e=>{
   cfg.bg = e.target.value;
   save(SK.cfg, cfg);
@@ -6615,6 +6744,13 @@ function applyTheme(t) {
   try { qs('#s-theme').value = t||''; } catch {}
   applyBg(cfg.bg);
   applyFont(cfg.font);
+  applyUi(cfg.ui);
+}
+// Aspectul: „placi” (nou, implicit) sau cel vechi
+function applyUi(u) {
+  if (u === 'vechi') delete document.documentElement.dataset.ui; else document.documentElement.dataset.ui = 'placi';
+  try { qs('#s-ui').value = u === 'vechi' ? 'vechi' : ''; qs('#s-hello').value = cfg.hello || ''; } catch {}
+  try { renderHome(); syncTabbar(); if (clients) renderClients(); } catch {}
 }
 // Fonturi: se descarcă doar cel ales (Google Fonts, cu diacritice ș ț)
 function applyFont(f) {
@@ -9079,6 +9215,22 @@ document.querySelectorAll('.nav-tab[data-tab="seap"]').forEach(t => t.addEventLi
   setUser(); setInterval(setUser, 5000);
   const hu = qs('#hdr-user'); if (hu) hu.addEventListener('click', () => goTab('settings'));
 })();
+(function placiUi() {
+  const grid = qs('#hm-grid'), bar = qs('#tabbar'), nav = document.querySelector('.nav');
+  grid.addEventListener('click', e => {
+    const p = e.target.closest('[data-nid]'); if (p) return focusNvr(parseInt(p.dataset.nid));
+    const a = e.target.closest('[data-act]'); if (a) { if (a.dataset.act === 'offer') { goTab('quotes'); return openOffer(null); } goTab('clients'); return qs('#cl-add-btn').click(); }
+    const g = e.target.closest('[data-go]'); if (!g) return;
+    if (g.dataset.go === 'orders') { goTab('shop'); setTimeout(() => showCtView('orders'), 50); } else goTab(g.dataset.go);
+  });
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-tb]'); if (!b) return;
+    if (b.dataset.tb === 'menu') { const m = qs('#hdr-menu'); if (m) m.click(); return; }
+    goTab(b.dataset.tb); const mn = document.querySelector('.main'); if (mn) mn.scrollTop = 0; });
+  let raf = 0; new MutationObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; syncTabbar(); if (qs('#panel-dashboard').classList.contains('on')) { renderHome(); loadHome(); } }); }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && qs('#panel-dashboard').classList.contains('on')) loadHome(); });
+  setInterval(() => { if (!document.hidden && qs('#panel-dashboard').classList.contains('on')) loadHome(); }, 60000);
+  applyUi(cfg.ui); loadHome();
+})();
 function goTab(tab) { const t = document.querySelector('.nav-tab[data-tab="' + tab + '"]'); if (t) t.click(); window.scrollTo(0, 0); }
 async function openFromLink(href) {
   let u; try { u = new URL(href, location.origin); } catch { return; }
@@ -10402,6 +10554,89 @@ bootAuth();
 #to-top.on{opacity:1;transform:none;pointer-events:auto}
 #to-top:active{transform:scale(.92)}
 body:has(.overlay:not(.hidden)) #to-top{display:none}
+
+/* ══════════ ASPECT „PLĂCI” (22.12.2026) — implicit; cel vechi: Setări → Aspect ══════════ */
+#home,#tabbar{display:none}
+:root[data-ui="placi"][data-ui][data-ui]{
+  --bg:#DDE8F2;--bg-1:#fff;--bg-2:#F2F6FA;--bg-3:#E3ECF4;--border:#CDDAE6;--border-2:#A9BCCE;--fg:#10233A;--fg-2:#3C526A;--fg-3:#566B82;
+  --accent:#0B5FA5;--accent-tx:#0B5FA5;--accent-ink:#0B5FA5;--accent-soft:rgba(11,95,165,.12);--accent-dim:rgba(11,95,165,.08);--blue:#0B5FA5;
+  --ok:#1D7A4B;--ok-dim:#DDF0E6;--warn:#8A5A00;--warn-dim:#FFF0CC;--err:#B3261E;--err-dim:#FBE3E1;
+  --pro-grad:#0B5FA5;--pro-glow:none;--r:20px;--r-sm:12px;
+  --gl-bg:#fff;--gl-brd:transparent;--gl-fg:#3C526A;--gl-hov:#EAF1F7;--gl-sec:#566B82;--gl-line:#DCE6EF;--gl-shadow:none;--gl-btn:#fff;--gl-btn-fg:#10233A;--gl-tip:#10233A;--gl-tip-fg:#fff;--gl-aura:none;
+  --hm-hot:#FFC95C;--hm-hot-fg:#10233A;--hm-hot-s:#4A3500;--hm-good:#CFE9DB;--hm-good-s:#285540;--hm-act:#10233A;color-scheme:light}
+html[data-ui="placi"]:not([data-font]){--sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Plus Jakarta Sans',system-ui,sans-serif}
+:root[data-ui="placi"][data-ui][data-ui][data-theme="dark"]{--bg:#0B1826;--bg-1:#15283B;--bg-2:#1B3148;--bg-3:#23405A;--border:#2B4560;--border-2:#45637F;--fg:#EEF4FA;--fg-2:#B4C6D8;--fg-3:#93A9BF;
+  --accent:#62B0F2;--accent-tx:#8CC6F7;--accent-ink:#8CC6F7;--accent-soft:rgba(98,176,242,.18);--accent-dim:rgba(98,176,242,.10);--blue:#62B0F2;
+  --ok:#6BD19C;--ok-dim:#143D2C;--warn:#F4C15B;--warn-dim:#46350F;--err:#FF8A80;--err-dim:#4A1F1F;
+  --gl-bg:#15283B;--gl-fg:#B4C6D8;--gl-hov:#1F374F;--gl-sec:#93A9BF;--gl-line:#2B4560;--gl-btn:#23405A;--gl-btn-fg:#EEF4FA;
+  --hm-good:#173F2E;--hm-good-s:#B7E3CB;--hm-act:#2A4966;--st-ok:#9BE5BF;--st-bad:#FFC2BC;--st-warn:#FBD98F;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-ui="placi"][data-ui][data-ui]:not([data-theme="light"]){--bg:#0B1826;--bg-1:#15283B;--bg-2:#1B3148;--bg-3:#23405A;--border:#2B4560;--border-2:#45637F;--fg:#EEF4FA;--fg-2:#B4C6D8;--fg-3:#93A9BF;
+  --accent:#62B0F2;--accent-tx:#8CC6F7;--accent-ink:#8CC6F7;--accent-soft:rgba(98,176,242,.18);--accent-dim:rgba(98,176,242,.10);--blue:#62B0F2;
+  --ok:#6BD19C;--ok-dim:#143D2C;--warn:#F4C15B;--warn-dim:#46350F;--err:#FF8A80;--err-dim:#4A1F1F;
+  --gl-bg:#15283B;--gl-fg:#B4C6D8;--gl-hov:#1F374F;--gl-sec:#93A9BF;--gl-line:#2B4560;--gl-btn:#23405A;--gl-btn-fg:#EEF4FA;
+  --hm-good:#173F2E;--hm-good-s:#B7E3CB;--hm-act:#2A4966;--st-ok:#9BE5BF;--st-bad:#FFC2BC;--st-warn:#FBD98F;color-scheme:dark}}
+html[data-ui="placi"] .app,html[data-ui="placi"] body,html[data-ui="placi"] .main{background:var(--bg)!important}
+html[data-ui="placi"] .ui-old{display:none}
+html[data-ui="placi"] header{background:var(--bg)!important;border-bottom-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-ui="placi"] header .icon-btn,html[data-ui="placi"] .hdr-chip,html[data-ui="placi"] .hdr-user,html[data-ui="placi"] .hdr-menu{background:var(--bg-1);border-color:transparent}
+html[data-ui="placi"] .nav-aura{display:none!important}
+html[data-ui="placi"] .nav{-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-ui="placi"] .nav-sec{letter-spacing:0;text-transform:none;font-size:12.5px}
+html[data-ui="placi"] .cp-hd .intg-ic,html[data-ui="placi"] .settings-section .intg-ic{background:var(--accent-btn,#0B5FA5)!important}
+html[data-ui="placi"] .cp-btn.pri,html[data-ui="placi"] #to-top{background:var(--pro-grad);box-shadow:none}
+html[data-ui="placi"] .nvr-card,html[data-ui="placi"] .cl-card,html[data-ui="placi"] .settings-section,html[data-ui="placi"] .stat-card,html[data-ui="placi"] .sp-card,html[data-ui="placi"] .qt-row,html[data-ui="placi"] .cp-kpi{border-color:transparent;box-shadow:none!important}
+html[data-ui="placi"] .nvr-card[class*="status-"]{border-left:1px solid transparent}
+html[data-ui="placi"] .nvr-card.status-offline,html[data-ui="placi"] .nvr-card.status-auth{border-color:var(--err)}
+html[data-ui="placi"] .nvr-card.status-warning{border-color:#D99A1C}
+html[data-ui="placi"] .qt-row.sel{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent) inset!important}
+html[data-ui="placi"] .seg{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Acasă */
+html[data-ui="placi"] #home{display:block;margin-bottom:28px}
+html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none}
+.hm-hd h1{margin:4px 4px 16px;font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+.hm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hm-grid button{font-family:var(--sans);cursor:pointer;text-align:left}
+.hm-cam{grid-column:span 2;grid-row:span 2;background:#0B5FA5;color:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-width:0}
+.hm-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;background:none;border:0;padding:0;color:#fff}
+.hm-ch strong{display:block;font-size:20px;font-weight:800}.hm-ch small{display:block;margin-top:2px;font-size:15px;font-weight:600;color:#D6E9F9}
+.hm-ps{display:flex;flex-direction:column;gap:6px}
+.hm-p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;min-height:44px;align-items:center;border:0;border-radius:12px;padding:9px 14px;background:#fff;font-size:14px;line-height:1.3}
+.hm-p b{font-weight:800}.hm-p span{font-weight:700}
+.hm-p.bad{color:#8E1B14}.hm-p.warn{color:#6B4700}.hm-p.ok{color:#1D5A3D}
+.hm-more{min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:700;padding:0 14px}
+.hm-t{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0;min-height:138px;border:0;border-radius:24px;padding:16px;background:var(--bg-1);color:var(--fg)}
+.hm-r{display:flex;justify-content:space-between;align-items:flex-start}.hm-r b{font-size:34px;line-height:.9;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hm-l strong{display:block;font-size:17px;font-weight:800}.hm-l small{display:block;margin-top:1px;font-size:14px;line-height:1.3;font-weight:600;color:var(--fg-2)}
+.hm-t.hot{background:var(--hm-hot);color:var(--hm-hot-fg)}.hm-t.hot small{color:var(--hm-hot-s)}
+.hm-t.good{background:var(--hm-good)}.hm-t.good small{color:var(--hm-good-s)}
+.hm-grid .hm-a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border:0;border-radius:20px;background:var(--hm-act);color:#fff;font-size:16px;font-weight:800;text-align:center}
+.hm-grid button:focus-visible,#tabbar button:focus-visible,.cr:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
+@media(hover:hover){.hm-t:hover,.hm-grid .hm-a:hover{filter:brightness(.97)}.cr:hover{background:var(--bg-2)}}
+/* Clienți */
+.cr-list{background:var(--bg-1);border-radius:24px;padding:4px 16px}
+.cr{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:72px;padding:10px 0;border-top:1px solid var(--gl-line);cursor:pointer}
+.cr:first-child{border-top:0}
+.cr-av{width:46px;height:46px;border-radius:12px;background:var(--bg-3);display:grid;place-items:center;font-size:15px;font-weight:800;color:var(--fg)}
+.cr-m b{display:block;font-size:16px;line-height:1.25;font-weight:700;overflow-wrap:anywhere;color:var(--fg)}
+.cr-s{margin-top:2px;font-size:14px;line-height:1.35;font-weight:500;color:var(--fg-2)}.cr-s a,.cr-s span{white-space:nowrap}.cr-s a{color:var(--accent-tx);text-decoration:none;font-weight:600}
+.cr-st{border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+.cr-st.ok{background:var(--ok-dim);color:var(--st-ok,#1D5A3D)}.cr-st.bad{background:var(--err-dim);color:var(--st-bad,#8E1B14)}.cr-st.warn{background:var(--warn-dim);color:var(--st-warn,#6B4700)}.cr-st.wait{background:var(--bg-3);color:var(--fg-2)}
+.cr-h{margin:24px 4px 10px;font-size:16px;font-weight:800;color:var(--fg)}
+html[data-ui="placi"] .cl-search{min-height:48px;border-radius:14px;font-size:16px}
+html:not([data-ui="placi"]) .cl-chip[data-f="bad"]{display:none}
+@media(max-width:900px){.hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-cam{grid-row:auto;min-height:200px}}
+@media(max-width:600px){
+  html[data-tabbar] #tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:90;padding:6px;border-radius:24px;background:var(--bg-1);box-shadow:0 8px 28px -10px rgba(16,35,58,.45)}
+  #tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;border:0;border-radius:18px;background:none;color:var(--fg-2);font:700 12px/1 var(--sans);cursor:pointer;padding:0}
+  #tabbar button.on{color:var(--accent-tx);background:var(--accent-soft)}
+  html[data-tabbar] .hdr-menu{display:none}
+  html[data-tabbar] .main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+  html[data-tabbar] #to-top{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  body:has(.overlay:not(.hidden)) #tabbar,body:has(#login-screen:not([hidden])) #tabbar{display:none!important}
+  .cr-list{padding:2px 14px}
+  .cr-st{max-width:104px}.cr-p{display:none}
+  html[data-ui="placi"] .hdr-actions{margin-left:auto}
+}
 </style>
 <script>
 (function () {   // buton „Înapoi sus”: apare după ce derulezi; urcă în elementul derulat (fereastra sau panoul)
