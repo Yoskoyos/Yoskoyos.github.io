@@ -5093,7 +5093,7 @@ function clPayState(c) {
 async function loadClients(force) {
   if (clients && !force) return renderClients();
   const list = qs('#cl-list');
-  if (!clients) list.innerHTML = '<div class="cl-empty">Se încarcă…</div>';
+  if (!clients) list.innerHTML = '<div class="cl-empty">Se încarcă…</div>'; else renderClients();   // ce știm deja apare imediat
   try { clients = (await clApi('/clients')).clients || []; renderClients(); }
   catch (e) { list.innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}</div>`; qs('#cl-sum').textContent = ''; }
 }
