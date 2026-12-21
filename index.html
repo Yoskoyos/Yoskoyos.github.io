@@ -588,6 +588,13 @@ select.qpill option{background:var(--bg-1,#fff);color:var(--fg-1,#111)}
 .qt-head .r{text-align:right}
 .qt-chk{width:20px;height:20px;margin:0;accent-color:#F5A100;cursor:pointer;flex-shrink:0}
 .qt-c-no{display:flex;align-items:center;gap:10px}
+.qt-src{display:inline-block;max-width:100%;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--warn-dim);color:var(--fg);font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qt-srcs{background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin:10px 0;font-size:13px}
+.qt-srcs[hidden]{display:none}
+.qt-srcs h3{font-size:13px;margin:0 0 6px;font-weight:700}
+.qt-srcs button{display:flex;width:100%;min-height:40px;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;border-top:1px solid var(--border);padding:8px 0;font:inherit;color:var(--fg);cursor:pointer;text-align:left}
+.qt-srcs button.on b{color:var(--warn)}
+.qt-srcs button span{color:var(--fg-3);font-size:12px;text-align:right}
 .qt-row.sel{border-color:#F5A100;box-shadow:0 0 0 1px #F5A100 inset;background:var(--warn-dim)}
 .qt-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#0D1F33;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 10px;position:sticky;top:8px;z-index:5}
 .qt-bulk[hidden]{display:none}
@@ -2223,12 +2230,14 @@ html,body{overflow-x:hidden}
         </div>
         <div class="cp-kpis cp-kpis5" id="qt-stats" role="tablist" aria-label="Filtru cereri"></div>
         <div id="qt-warn"></div>
+        <div class="qt-srcs" id="qt-srcs" hidden></div>
         <div class="cl-tools">
           <input type="search" class="cl-search" id="qt-search" placeholder="Caută după nume, telefon, email, localitate, nr. ofertă…" autocomplete="off">
           <select class="cl-chip" id="qt-status" style="padding-right:10px">
             <option value="">Toate</option><option value="open">Deschise</option><option value="viewed">Văzute</option>
             <option value="clarify">Cer clarificări</option><option value="answered">Am răspuns</option><option value="accepted">Acceptate</option><option value="rejected">Refuzate</option><option value="expired">Expirate</option><option value="contact">Mesaje de pe site</option>
           </select>
+          <select class="cl-chip" id="qt-src" aria-label="Filtru după sursă" style="padding-right:10px"><option value="">Toate sursele</option></select>
         </div>
         <div class="qt-bulk" id="qt-bulk" hidden><label><input type="checkbox" class="qt-chk" id="qt-all"> <span id="qt-bulk-n">0 selectate</span></label><select id="qt-bulk-st" aria-label="Mută la status"><option value="">Mută la status…</option></select><button type="button" class="del" id="qt-bulk-del">Șterge</button><button type="button" class="x" id="qt-bulk-x">Anulează</button></div>
         <div class="qt-head"><div>Nr.</div><div>Client</div><div>Contact</div><div class="r">Total</div><div>Status</div><div class="r">Valabilă / creată</div></div>
@@ -5588,6 +5597,20 @@ async function loadQuotes(force) {
   try { const r = await clApi('/quotes'); quotes = r.quotes || []; quotesMail = !!r.mail; renderQuotes(); }
   catch (e) { list.innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}</div>`; }
 }
+/* Sursa cererii: etichetele din linkul reclamei (utm_source / campaign / content) */
+const QT_SRC = { facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', google: 'Google', newsletter: 'Newsletter', whatsapp: 'WhatsApp' };
+const qtSrcTxt = q => { const l = q.lead; return l && l.source ? [QT_SRC[l.source] || l.source, l.campaign, l.content].filter(Boolean).join(' · ') : ''; };
+const qtSrcTag = q => { const t = qtSrcTxt(q); return t ? `<div><span class="qt-src" title="De unde a venit cererea">📣 ${escapeHtml(t)}</span></div>` : ''; };
+const qtSrcLine = q => { const t = qtSrcTxt(q), p = q.lead && q.lead.page; return t || p ? `<div class="cm-hint" style="margin-top:8px">📣 Sursa: <b>${escapeHtml(t || 'fără reclamă')}</b>${p ? ' · pagina ' + escapeHtml(p) : ''}</div>` : ''; };
+function renderQtSrcs() {
+  const box = qs('#qt-srcs'), sel = qs('#qt-src'), cur = sel.value, m = new Map();
+  for (const q of quotes) { const t = qtSrcTxt(q); if (!t) continue; const r = m.get(t) || { n: 0, n30: 0, ok: 0 }; r.n++; if (q.createdAt > Date.now() - 30 * 864e5) r.n30++; if (q.status === 'accepted' || q.clientId) r.ok++; m.set(t, r); }
+  const L = [...m].sort((a, b) => b[1].n - a[1].n);
+  sel.innerHTML = '<option value="">Toate sursele</option>' + (L.length ? '<option value="*">Din reclame</option>' : '') + '<option value="-">Fără reclamă</option>' + L.map(([t]) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  sel.value = cur; if (sel.selectedIndex < 0) sel.value = '';
+  box.hidden = !L.length;
+  box.innerHTML = L.length ? '<h3>Cereri din reclame</h3>' + L.slice(0, 8).map(([t, r]) => `<button type="button" data-src="${escapeHtml(t)}" class="${sel.value === t ? 'on' : ''}"><b>${escapeHtml(t)}</b><span>${r.n} ${r.n === 1 ? 'cerere' : 'cereri'} · ${r.n30} în 30 de zile · ${r.ok} acceptate</span></button>`).join('') : '';
+}
 function renderQuotes() {
   if (!quotes) return;
   const ym = ymNow();
@@ -5607,7 +5630,9 @@ function renderQuotes() {
   if (f === 'open') rows = rows.filter(q => ['sent', 'viewed', 'clarify', 'answered'].includes(q.status));
   else if (f === 'contact') rows = rows.filter(q => q.kind === 'contact');
   else if (f) rows = rows.filter(q => q.status === f);
-  if (term) rows = rows.filter(q => [q.no, q.customer.name, q.customer.assoc, q.customer.address, q.customer.phone, q.customer.email, q.customer.city, q.customer.message].join(' ').toLowerCase().includes(term));
+  renderQtSrcs(); const fs = qs('#qt-src').value;
+  if (fs) rows = rows.filter(q => { const t = qtSrcTxt(q); return fs === '*' ? !!t : fs === '-' ? !t : t === fs; });
+  if (term) rows = rows.filter(q => [q.no, qtSrcTxt(q), q.customer.name, q.customer.assoc, q.customer.address, q.customer.phone, q.customer.email, q.customer.city, q.customer.message].join(' ').toLowerCase().includes(term));
   const list = qs('#qt-list');
   qtShown = rows.map(q => q.id);
   for (const id of [...qtSel]) if (!quotes.some(q => q.id === id)) qtSel.delete(id);
@@ -5617,14 +5642,14 @@ function renderQuotes() {
     const c = q.customer;
     if (q.kind === 'contact') return `<div class="qt-row${qtSel.has(q.id) ? ' sel' : ''}" role="button" tabindex="0" data-qid="${escapeHtml(q.id)}">
       <div class="qt-c-no"><input type="checkbox" class="qt-chk" data-sel="${escapeHtml(q.id)}"${qtSel.has(q.id) ? ' checked' : ''} aria-label="Selectează #${q.no}" onclick="event.stopPropagation()"><span class="qt-no">#${q.no}</span></div>
-      <div style="min-width:0"><div class="qt-name">${escapeHtml(c.name)}</div><div class="qt-sub">✉ ${escapeHtml(c.message || '(fără mesaj)')}</div></div>
+      <div style="min-width:0"><div class="qt-name">${escapeHtml(c.name)}</div><div class="qt-sub">✉ ${escapeHtml(c.message || '(fără mesaj)')}</div>${qtSrcTag(q)}</div>
       <div class="qt-c-contact" style="min-width:0"><div class="qt-sub"><a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a></div><div class="qt-sub">${escapeHtml(c.email || '')}</div></div>
       <div class="qt-tot qt-sub">mesaj</div>
       <div class="qt-st">${(() => { const o = msgOffers(q)[0]; return o ? `<span class="qpill ${MSG_OF_ST[o.status][1]}" title="Oferta OF-${o.no}">${MSG_OF_ST[o.status][0]} · OF-${o.no}</span>` : `<span class="qpill ${q.handled ? 'msgdone' : 'new'}">${q.handled ? 'Rezolvat' : 'Mesaj nou'}</span>`; })()}${c.page ? `<span class="qt-sub">pagina ${escapeHtml(c.page)}</span>` : ''}</div>
       <div class="qt-dates">${fmtTsH(q.createdAt)}</div></div>`;
     return `<div class="qt-row${qtSel.has(q.id) ? ' sel' : ''}" role="button" tabindex="0" data-qid="${escapeHtml(q.id)}">
       <div class="qt-c-no"><input type="checkbox" class="qt-chk" data-sel="${escapeHtml(q.id)}"${qtSel.has(q.id) ? ' checked' : ''} aria-label="Selectează #${q.no}" onclick="event.stopPropagation()"><span class="qt-no">#${q.no}</span><span class="qpill ${q.status}" style="display:none"></span></div>
-      <div style="min-width:0"><div class="qt-name">${escapeHtml(c.assoc || c.name)}</div><div class="qt-sub">${escapeHtml(c.assoc ? c.name + ' · ' : '')}${escapeHtml(c.address || c.city)} · ${q.pricing.totalCams} cam.</div></div>
+      <div style="min-width:0"><div class="qt-name">${escapeHtml(c.assoc || c.name)}</div><div class="qt-sub">${escapeHtml(c.assoc ? c.name + ' · ' : '')}${escapeHtml(c.address || c.city)} · ${q.pricing.totalCams} cam.</div>${qtSrcTag(q)}</div>
       <div class="qt-c-contact" style="min-width:0"><div class="qt-sub"><a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a></div><div class="qt-sub">${escapeHtml(c.email)}</div></div>
       <div class="qt-tot">${fmtLei(q.pricing.total)}${q.pricing.period === 'month' ? '<span class="qt-sub" style="font-weight:600"> /lună</span>' : ''}</div>
       <div class="qt-st"><select class="qpill ${q.status} qt-stsel" data-qid="${escapeHtml(q.id)}" aria-label="Schimbă statusul" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${QST_EDIT.map(s => `<option value="${s}"${s === q.status ? ' selected' : ''}>${QST[s]}</option>`).join('')}${q.status === 'expired' ? '<option value="expired" selected>Expirată</option>' : ''}</select>${q.viewedAt ? `<span class="qt-sub">👁 văzută ${fmtTs(q.viewedAt)}</span>` : ''}</div>
@@ -5665,6 +5690,7 @@ function openContactMsg(q) {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="qpill ${q.handled ? 'msgdone' : 'new'}" style="font-size:12.5px;padding:5px 12px">${q.handled ? 'Rezolvat' : 'Mesaj nou'}</span><span class="cm-hint">primit ${fmtTsH(q.createdAt)}${c.page ? ' · pagina ' + escapeHtml(c.page) : ''}</span></div>
     <div class="cm-sec">De la</div>
     <div style="font-size:14px;line-height:1.7"><b>${escapeHtml(c.name)}</b>${c.assoc ? ` · ${escapeHtml(c.assoc)}` : ''}<br><a href="tel:${tel}">${escapeHtml(c.phone)}</a>${c.email ? ` · <a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : ''}</div>
+    ${qtSrcLine(q)}
     <div class="cm-sec">Mesaj</div>
     <div class="qm-msg" style="background:var(--bg-2);white-space:pre-wrap">${escapeHtml(c.message || '(fără mesaj)')}</div>
     <div class="qm-links"><a class="btn" href="tel:${tel}">📞 Sună</a><a class="btn" href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>${c.email ? `<a class="btn" href="mailto:${escapeHtml(c.email)}?subject=${encodeURIComponent('Răspuns Supraveghere24h')}">Email</a>` : ''}</div>
@@ -5711,6 +5737,7 @@ function openQuote(q) {
     <div style="font-size:14px;line-height:1.7">${c.assoc ? `<b>${escapeHtml(c.assoc)}</b><br>` : ''}${c.assoc ? '' : '<b>'}${escapeHtml(c.name)}${c.assoc ? '' : '</b>'}${c.role ? ` — ${escapeHtml(c.role)}` : ''}${c.apartments ? ` · ${escapeHtml(c.apartments)} apartamente` : ''}<br>
       <a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}">${escapeHtml(c.phone)}</a> · <a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a><br>${escapeHtml([c.address, c.city].filter(Boolean).join(', '))}
       ${c.message ? `<br><span class="cm-hint">Mesaj la cerere: ${escapeHtml(c.message)}</span>` : ''}</div>
+    ${qtSrcLine(q)}
     <div class="qm-links"><a class="btn" href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}">📞 Sună</a><a class="btn" href="${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp cu oferta</a><a class="btn" href="${escapeHtml(q.url)}?own=1" target="_blank" rel="noopener">Vezi oferta</a><button type="button" class="btn" id="qm-copy">Copiază link</button></div>
     <div class="cm-sec">Sistem · ${p.totalCams} camere</div>
     <table class="qm-items">${p.items.map(it => `<tr><td>${escapeHtml(it.name)}</td><td class="n">${it.qty} × ${fmtLei(it.price)}</td><td class="n">${fmtLei(it.total)}</td></tr>`).join('')}</table>
@@ -5828,6 +5855,8 @@ document.querySelectorAll('#panel-clients .seg button').forEach(b => b.addEventL
 qs('#qt-search').addEventListener('input', renderQuotes);
 qs('#qt-stats').addEventListener('click', e => { const k = e.target.closest('[data-qtf]'); if (!k) return; const f = qs('#qt-status'); f.value = f.value === k.dataset.qtf ? '' : k.dataset.qtf; f.dispatchEvent(new Event('change')); });
 qs('#qt-status').addEventListener('change', renderQuotes);
+qs('#qt-src').addEventListener('change', renderQuotes);
+qs('#qt-srcs').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b) return; const s = qs('#qt-src'); s.value = s.value === b.dataset.src ? '' : b.dataset.src; renderQuotes(); });
 qs('#qt-refresh-btn').addEventListener('click', () => loadQuotes(true));
 qs('#qt-settings-btn').addEventListener('click', openQuoteSettings);
 qs('#qt-list').addEventListener('click', e => { const r = e.target.closest('.qt-row'); if (!r) return; const q = (quotes || []).find(x => x.id === r.dataset.qid); if (q) openQuote(q); });

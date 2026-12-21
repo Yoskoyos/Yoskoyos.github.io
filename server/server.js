@@ -4843,11 +4843,26 @@ function emailCidAttachments(html, owner) {
   return out;
 }
 // formularul de pe site (Webflow): nume, telefon, email, asociatie, mesaj, acord, detalii="interior:3,exterior:1,lift:0"
+// De unde a venit cererea: etichetele UTM din linkul reclamei + pagina formularului (trimise de js/s24src.js)
+function leadSrc(f) {
+  const t = (v, n = 60) => str(v, n).toLowerCase().replace(/[^a-z0-9ăâîșț ._\-]/g, '').trim();
+  const o = { source: t(f.utm_source), medium: t(f.utm_medium), campaign: t(f.utm_campaign), content: t(f.utm_content) };
+  const pg = str(f.s24_pagina, 160); if (/^\/[\w\-\/.]*$/.test(pg) && !pg.startsWith('//')) o.page = pg;
+  for (const k of Object.keys(o)) if (!o[k]) delete o[k];
+  return Object.keys(o).length ? o : null;
+}
+const SRC_NAMES = { facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', google: 'Google', newsletter: 'Newsletter', whatsapp: 'WhatsApp' };
+const leadSrcTxt = l => l && l.source ? [SRC_NAMES[l.source] || l.source, l.campaign, l.content].filter(Boolean).join(' · ') : '';
+// Browserul trimite în Referer doar domeniul (fără pagină) → pagina o luăm din formular, ca omul să rămână unde era
+function siteBack(req, f) {
+  try { const r = new URL(String(req.headers.referer || '')); if (!SITE_HOSTS.test(r.hostname)) return null; r.search = ''; r.hash = '';
+    const l = leadSrc(f || {}); if (l && l.page && r.pathname === '/') r.pathname = l.page; return r.toString(); } catch { return null; }
+}
 function mapSiteForm(f) {
   const det = {}; String(f.detalii || '').replace(/(interior|exterior|lift)\s*[:=]\s*(\d+)/gi, (_, k, v) => { det[k.toLowerCase()] = v; });
   return { name: f.nume || f.name, phone: f.telefon || f.phone, email: f.email, assoc: f.asociatie || f.assoc, address: f.adresa || f.address || f.asociatie,
            city: f.localitate || f.city || '', message: f.mesaj || f.message, consent: f.acord || f.consent, website: f.website,
-           interior: f.interior || det.interior, exterior: f.exterior || det.exterior, lift: f.lift || det.lift, role: f.calitate || f.role, apartments: f.apartamente || f.apartments, site: true };
+           interior: f.interior || det.interior, exterior: f.exterior || det.exterior, lift: f.lift || det.lift, role: f.calitate || f.role, apartments: f.apartamente || f.apartments, site: true, lead: leadSrc(f) };
 }
 async function readBodyAny(req) {
   const raw = (await readRaw(req)).toString('utf8');
@@ -4892,8 +4907,7 @@ function handlePublicPrices(req, res) {
 // Formularele de contact de pe site (fără calculator) → mesaj în aplicație + Telegram, apoi înapoi pe site cu ?trimis=1
 const SITE_HOSTS = /(^|\.)supraveghere24h\.ro$|\.webflow\.io$/i;
 async function handleSiteContact(req, res) {
-  let back = null;
-  try { const r = new URL(String(req.headers.referer || '')); if (SITE_HOSTS.test(r.hostname)) { r.search = ''; r.hash = ''; back = r.toString(); } } catch {}
+  let back = siteBack(req);
   const done = (ok, err) => {
     if (back) { res.writeHead(303, { Location: `${back}?${ok ? 'trimis=1' : 'eroare=' + encodeURIComponent(err || '')}#contact`, ...PUB_CORS }); return res.end(); }
     return sendHtml(res, ok ? 200 : 400, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;padding:48px 20px;text-align:center;color:#14202E">${ok
@@ -4901,7 +4915,7 @@ async function handleSiteContact(req, res) {
       : '<h2>Mesajul nu a putut fi trimis</h2><p>' + escHtml(err || '') + '</p>'}<p><a href="https://supraveghere24h.ro" style="color:#0284c7">« Înapoi pe site</a> · <a href="tel:+40763354355" style="color:#0284c7">0763 354 355</a></p></body>`);
   };
   if (pubLimited(req, 6)) return done(false, 'Prea multe mesaje. Încercați mai târziu sau sunați-ne.');
-  const f = await readBodyAny(req);
+  const f = await readBodyAny(req); back = siteBack(req, f); const lead = leadSrc(f);
   if (f.website) return done(true);                                                   // capcană roboți
   const cust = { name: str(f.nume || f.name, 120).trim(), phone: str(f.telefon || f.phone, 40).trim(), email: str(f.email, 160).trim(),
                  assoc: str(f.asociatie || '', 160).trim(), address: str(f.adresa || f.asociatie || '', 300).trim(), city: str(f.localitate || '', 120).trim(),
@@ -4912,20 +4926,20 @@ async function handleSiteContact(req, res) {
   const db = loadDb(); const owner = quoteOwner(db);
   if (!owner) return done(false, 'Serviciu indisponibil.');
   const all = loadQuotes();
-  const q = { id: newId(), no: ++all.seq, token: crypto.randomBytes(18).toString('hex'), owner: owner.username, source: 'site-contact', kind: 'contact',
+  const q = { id: newId(), no: ++all.seq, token: crypto.randomBytes(18).toString('hex'), owner: owner.username, source: 'site-contact', kind: 'contact', ...(lead ? { lead } : {}),
               createdAt: Date.now(), validUntil: Date.now() + 365 * 864e5, customer: cust, pricing: null, status: 'new', events: [{ t: Date.now(), type: 'message' }] };
   all.list.push(q); saveQuotes(all);
-  notifyOwner(db, owner, `✉️ <b>Mesaj nou de pe site #${q.no}</b>\n${escHtml(cust.name)} · ${escHtml(cust.phone)}${cust.email ? ' · ' + escHtml(cust.email) : ''}${cust.assoc ? '\n' + escHtml(cust.assoc) : ''}${cust.message ? '\n„' + escHtml(cust.message.slice(0, 500)) + '”' : ''}${cust.page ? '\n(pagina ' + escHtml(cust.page) + ')' : ''}`, '/?q=' + encodeURIComponent(q.id));
+  notifyOwner(db, owner, `✉️ <b>Mesaj nou de pe site #${q.no}</b>\n${leadSrcTxt(lead) ? '📣 ' + escHtml(leadSrcTxt(lead)) + '\n' : ''}${escHtml(cust.name)} · ${escHtml(cust.phone)}${cust.email ? ' · ' + escHtml(cust.email) : ''}${cust.assoc ? '\n' + escHtml(cust.assoc) : ''}${cust.message ? '\n„' + escHtml(cust.message.slice(0, 500)) + '”' : ''}${cust.page ? '\n(pagina ' + escHtml(cust.page) + ')' : ''}`, '/?q=' + encodeURIComponent(q.id));
   return done(true);
 }
 async function handlePublicQuote(req, res, fromSite) {
+  let rawForm = {};
   // formularul clasic (fără JS) primește redirect către pagina ofertei; apelurile JS primesc JSON
   const wantsHtml = fromSite && !/json/i.test(req.headers.accept || '') && !req.headers['x-requested-with'];
   const send = (st, o) => {
     if (wantsHtml) {
       // înapoi pe pagina de pe site, cu mesajul „trimis” (oferta pleacă pe email); fără Referer valid → pagina ofertei
-      let back = null;
-      try { const r = new URL(String(req.headers.referer || '')); if (SITE_HOSTS.test(r.hostname)) { r.search = ''; r.hash = ''; back = r.toString(); } } catch {}
+      const back = siteBack(req, rawForm);
       if (back) { res.writeHead(303, { Location: `${back}?${o.url ? 'trimis=1' : 'eroare=' + encodeURIComponent(o.error || 'Eroare')}#contact`, ...PUB_CORS }); return res.end(); }
       if (o.url) { res.writeHead(303, { Location: o.url, ...PUB_CORS }); return res.end(); }
       return sendHtml(res, st, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;padding:40px 20px;text-align:center;color:#14202E"><h2>Cererea nu a putut fi trimisă</h2><p>${escHtml(o.error || 'Eroare')}</p><p><a href="javascript:history.back()" style="color:#0284c7">« Înapoi la formular</a> · sau sunați la <a href="tel:+40763354355" style="color:#0284c7">0763 354 355</a></p></body>`);
@@ -4933,7 +4947,7 @@ async function handlePublicQuote(req, res, fromSite) {
     res.writeHead(st, { 'Content-Type': 'application/json; charset=utf-8', ...PUB_CORS }); res.end(JSON.stringify(o));
   };
   if (pubLimited(req, 6)) return send(429, { error: 'Prea multe cereri. Încercați din nou mai târziu.' });
-  let b = await readBodyAny(req);
+  let b = await readBodyAny(req); rawForm = b;
   if (fromSite || 'nume' in b || 'telefon' in b) b = mapSiteForm(b);
   if (b.website) return send(200, { url: '/' });                                   // capcană pentru roboți
   const db = loadDb(); const owner = quoteOwner(db);
@@ -4952,7 +4966,7 @@ async function handlePublicQuote(req, res, fromSite) {
   const pricing = buildQuote(cfg, b);
   if (!pricing.totalCams) return send(400, { error: 'Alegeți cel puțin o cameră.' });
   const all = loadQuotes();
-  const q = { id: newId(), no: ++all.seq, token: crypto.randomBytes(18).toString('hex'), owner: owner.username, source: 'site',
+  const q = { id: newId(), no: ++all.seq, token: crypto.randomBytes(18).toString('hex'), owner: owner.username, source: 'site', ...(b.lead ? { lead: b.lead } : {}),
               createdAt: Date.now(), validUntil: Date.now() + (Math.round(qNum(cfg.validDays)) || 30) * 864e5,
               customer: cust, pricing, status: 'sent', events: [{ t: Date.now(), type: 'created' }], emailed: false };
   all.list.push(q); saveQuotes(all);
@@ -4964,7 +4978,7 @@ async function handlePublicQuote(req, res, fromSite) {
       mhtml, emailCidAttachments(mhtml, q.owner));
     const a2 = loadQuotes(); const x = a2.list.find(z => z.id === q.id); if (x) { x.emailed = q.emailed; saveQuotes(a2); }
   }
-  notifyOwner(db, owner, `🧾 <b>Cerere nouă de ofertă #${q.no}</b>\n${escHtml(cust.name)} · ${escHtml(cust.phone)}${cust.assoc ? '\n' + escHtml(cust.assoc) : ''}${[cust.address !== cust.assoc ? cust.address : '', cust.city].filter(Boolean).length ? '\n' + escHtml([cust.address !== cust.assoc ? cust.address : '', cust.city].filter(Boolean).join(', ')) : ''}\n${pricing.totalCams} camere · <b>${lei(pricing.total)} / lună</b>${q.emailed ? '\n✉ trimisă și pe email' : !cust.email ? '\n(clientul nu a lăsat email)' : '\n(email neconfigurat pe server — oferta NU a fost trimisă pe mail)'}`, '/?q=' + encodeURIComponent(q.id));
+  notifyOwner(db, owner, `🧾 <b>Cerere nouă de ofertă #${q.no}</b>\n${leadSrcTxt(q.lead) ? '📣 ' + escHtml(leadSrcTxt(q.lead)) + '\n' : ''}${escHtml(cust.name)} · ${escHtml(cust.phone)}${cust.assoc ? '\n' + escHtml(cust.assoc) : ''}${[cust.address !== cust.assoc ? cust.address : '', cust.city].filter(Boolean).length ? '\n' + escHtml([cust.address !== cust.assoc ? cust.address : '', cust.city].filter(Boolean).join(', ')) : ''}\n${pricing.totalCams} camere · <b>${lei(pricing.total)} / lună</b>${q.emailed ? '\n✉ trimisă și pe email' : !cust.email ? '\n(clientul nu a lăsat email)' : '\n(email neconfigurat pe server — oferta NU a fost trimisă pe mail)'}`, '/?q=' + encodeURIComponent(q.id));
   return send(200, { ok: true, no: q.no, url, emailed: q.emailed });
 }
 
