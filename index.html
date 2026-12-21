@@ -1936,6 +1936,7 @@ html,body{overflow-x:hidden}
         <div class="cl-list" id="cl-list"><div class="cl-empty">Se încarcă…</div></div>
       </div>
       </div>
+      <div id="cl-page" hidden></div>
       <div id="cl-view-pay" hidden>
       <div class="section">
         <div class="cp-hd">
@@ -5076,6 +5077,7 @@ function nvrsState(L) {
 }
 const nvrsTxt = L => { const c = L.reduce((t, n) => t + nvrCams(n), 0); return [L.length > 1 ? roN(L.length, 'NVR', 'NVR-uri') : '', c ? roN(c, 'cameră', 'camere') : ''].filter(Boolean).join(', '); };
 function renderClientsNew(list, q) {
+  if (clOpenId) renderClPage();
   const all = clients.map(c => { const L = clNvrs(c), nm = clNice(c.name); return { c, L, nm, st: nvrsState(L) }; });
   const used = new Set(all.flatMap(x => x.L.map(n => n.id)));
   const rank = x => x.st ? x.st.r : 3, cmp = (a, b) => (rank(a) < 2 || rank(b) < 2 ? Math.min(rank(a), 2) - Math.min(rank(b), 2) : 0) || a.nm.t.localeCompare(b.nm.t, 'ro', { numeric: true });
@@ -5086,7 +5088,7 @@ function renderClientsNew(list, q) {
   rows.sort(cmp); free.sort(cmp);
   if (!rows.length && !free.length) { list.innerHTML = `<div class="cl-empty">${!clients.length ? 'Niciun client încă. Apasă <b>Adaugă client</b>.' : clFilter === 'bad' && !q ? 'Toate locațiile merg.' : 'Niciun client găsit.'}</div>`; return; }
   const pill = st => st ? `<span class="cr-st ${st.cls}">${escapeHtml(st.txt)}</span>` : '';
-  const row = (attr, nm, sub, st) => `<div class="cr" role="button" tabindex="0" ${attr}><span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span><div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}</div>`;
+  const row = (attr, nm, sub, st) => `<div class="cr" role="button" tabindex="0" ${attr}><span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span><div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}${/data-cid/.test(attr) && roleEdit('clients') ? `<button type="button" class="cr-ed" aria-label="Editează ${escapeHtml(nm.t)}">Editează</button>` : ''}</div>`;
   list.innerHTML = (rows.length ? `<div class="cr-list">${rows.map(({ c, L, nm, st }) => row(`data-cid="${escapeHtml(c.id)}" title="${escapeHtml(c.name)}"`, nm, [
       L.length ? escapeHtml(nvrsTxt(L)) : nm.isAs ? 'Asociație' : c.kind === 'pj' ? 'Firmă' : 'Persoană fizică',
       c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a>` : '',
@@ -5094,6 +5096,55 @@ function renderClientsNew(list, q) {
     + (free.length ? `<h3 class="cr-h">Locații fără fișă de client</h3><div class="cr-list">${free.map(x => row(`data-fnid="${x.n.id}"`, x.nm, escapeHtml(nvrsTxt(x.L) || 'NVR'), x.st)).join('')}</div>` : '');
   list.querySelectorAll('[data-fnid]').forEach(el => { const go = () => { goTab('dashboard'); focusNvr(parseInt(el.dataset.fnid)); }; el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
 }
+
+/* ── Pagina unui client: camere, abonament, date, documente, contul lui din aplicație ── */
+let clOpenId = null, clCams = false;
+function openClPage(id) { clOpenId = id; clCams = false; renderClPage(); qs('#cl-view-clients').hidden = true; qs('#cl-page').hidden = false; window.scrollTo(0, 0); const b = qs('#cl-page .cpg-back'); if (b) b.focus({ preventScroll: true }); }
+function closeClPage() { clOpenId = null; clCams = false; const p = qs('#cl-page'); p.hidden = true; p.innerHTML = ''; qs('#cl-view-clients').hidden = false; }
+function renderClPage() {
+  const el = qs('#cl-page'), c = (clients || []).find(x => x.id === clOpenId); if (!c) return closeClPage();
+  const nm = clNice(c.name), L = clNvrs(c), st = nvrsState(L), ed = roleEdit('clients'), e = c.equip || {}, s = c.sub || {}, au = getAuth() || {}, today = todayYmd();
+  const tel = String(c.phone || '').replace(/[^\d+]/g, ''), mob = /^(\+?40|0)7\d{8}$/.test(tel), H = escapeHtml, okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email || '');
+  const pill = x => x ? `<span class="cr-st ${x.cls}">${H(x.txt)}</span>` : '';
+  const line = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  const card = (t, h, act = '') => `<section class="st-card"><div class="cpg-ch"><h3>${t}</h3>${act}</div>${h}</section>`;
+  const cams = card('Camere', L.length ? `<div class="cpg-nv">${L.map(n => `<button type="button" data-nv="${n.id}"><span><b>${H(n.name)}</b><small>${H(nvrsTxt([n]) || 'NVR')}</small></span>${pill(nvrsState([n]))}</button>`).join('')}</div>
+      <button type="button" class="cpg-b" data-a="cams">${clCams ? 'Ascunde imaginile' : 'Vezi imaginile de la camere'}</button>`
+    : `<p class="st-no">Niciun NVR legat de acest client.</p>${ed ? '<button type="button" class="cpg-b" data-a="edit-nvr">Alege NVR-ul</button>' : ''}`);
+  const data = card('Date', `<dl class="cpg-dl">${line('Denumire', H(c.name))}${line('Contact', H(c.contact || ''))}${line('Telefon', tel ? `<a href="tel:${H(tel)}">${H(c.phone)}</a>` : '')}${line('E-mail', c.email ? (okMail ? `<a href="mailto:${H(c.email)}">${H(c.email)}</a>` : H(c.email)) : '')}${line('Adresa', c.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${H(c.address)}</a>` : '')}${line(c.kind === 'pj' ? 'CUI' : 'CNP', H(c.code || ''))}${line('Reg. Comerțului', H(c.regCom || ''))}${line('Montat la', fmtDate(e.installDate))}${line('Garanție până la', e.warrantyUntil ? fmtDate(e.warrantyUntil) + (e.warrantyUntil < today ? ' (expirată)' : '') : '')}${line('Echipamente', H(e.details || ''))}</dl>`);
+  const F = c.contracts || [];
+  const docs = card('Documente', (F.length ? `<div class="cpg-nv">${F.map(f => `<a href="${H(`${getProxyBase()}/clients/${encodeURIComponent(c.id)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(au.token || '')}`)}" target="_blank" rel="noopener"><span><b>${H(f.name)}</b><small>${H([f.kind === 'garantie' ? 'Garanție' : f.kind === 'pv' ? 'Proces-verbal' : 'Contract', (f.esign || {}).status === 'signed' ? 'semnat electronic' : f.signedAt ? 'semnat ' + fmtDate(f.signedAt) : '', f.validUntil ? (f.validUntil < today ? 'expirat ' : 'valabil până ') + fmtDate(f.validUntil) : ''].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>` : '<p class="st-no">Niciun document încă.</p>')
+    + (ed ? '<div class="cpg-bs"><button type="button" class="cpg-b" data-a="ctr">Generează contract</button><button type="button" class="cpg-b" data-a="pv">Proces-verbal</button><button type="button" class="cpg-b" data-a="edit-doc">Încarcă sau șterge</button></div>' : ''));
+  const ids = L.map(n => String(n.id)), us = myRole() === 'admin' ? usList.filter(u => u.role === 'client' && (u.nvrIds || []).some(i => ids.includes(String(i)))) : [];
+  const acc = myRole() !== 'admin' ? '' : card('Contul lui în aplicație', us.length ? `<div class="cpg-nv">${us.map(u => `<button type="button" data-us="${H(u.username)}"><span><b>${H(u.name || u.username)}</b><small>${H(u.username)} · ${u.act && u.act.lastSeen ? 'văzut ' + H(fmtAgo(u.act.lastSeen)) : 'nu s-a logat încă'}</small></span>${pill(u.disabled ? { cls: 'bad', txt: 'Oprit' } : { cls: 'ok', txt: 'Activ' })}</button>`).join('')}</div>`
+    : `<p class="st-no">Nu are cont. Cu un cont își vede singur camerele, de pe telefon.</p>${L.length ? '<button type="button" class="cpg-b" data-a="acc">Fă-i cont</button>' : '<p class="st-no">Leagă întâi un NVR de client.</p>'}`);
+  el.innerHTML = `<button type="button" class="cpg-back" data-a="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Toți clienții</button>
+    <div class="cpg-h"><div><h2>${H(nm.t)}</h2><p>${s.active && +s.amount ? `<b>${fmtLei(+s.amount)}</b> pe lună${s.start ? ', din ' + ymLabel(s.start) : ''}` : 'Fără abonament'}</p></div>${pill(st)}</div>
+    <div class="cpg-acts">${ed ? '<button type="button" class="cpg-b pri" data-a="edit">Editează</button>' : ''}${tel ? `<a class="cpg-b" href="tel:${H(tel)}">Sună</a>` : ''}${mob ? `<a class="cpg-b" href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${okMail ? `<a class="cpg-b" href="mailto:${H(c.email)}">E-mail</a>` : ''}${ed ? '<button type="button" class="cpg-b del" data-a="del">Șterge clientul</button>' : ''}</div>
+    <div class="cpg-g">${cams}${data}${docs}${acc}</div><div id="cpg-cams"></div>`;
+  if (clCams) clShowCams(L);
+}
+function clShowCams(L) {   // exact ce vede clientul în contul lui
+  mineData = L.map(n => ({ id: n.id, name: n.name, status: n.status, cams: (Array.isArray(n.cams) && n.cams.length ? n.cams.slice(0, n.channels || 64) : Array(n.activeCams || 4).fill('ok')).map((x, i) => ({ ch: i + 1, ok: x === 'ok', x })).filter(x => x.x && x.x !== 'free') }));
+  qs('#cpg-cams').innerHTML = mineHtml(mineData); mineLoadImgs();
+}
+qs('#cl-page').addEventListener('click', async e => {
+  const cam = e.target.closest('.mine-cam'); if (cam) return mineOpen(cam.dataset.n, cam.dataset.ch);
+  const nv = e.target.closest('[data-nv]'); if (nv) { goTab('dashboard'); return focusNvr(+nv.dataset.nv); }
+  const u = e.target.closest('[data-us]'); if (u) return usOpen(usList.find(x => x.username === u.dataset.us));
+  const b = e.target.closest('[data-a]'), c = (clients || []).find(x => x.id === clOpenId); if (!b || !c) return;
+  const a = b.dataset.a;
+  if (a === 'back') { closeClPage(); renderClients(); }
+  else if (a.startsWith('edit')) { openClientModal(c); const t = { 'edit-nvr': '#cm-nvrlink', 'edit-doc': '#cm-wfiles' }[a]; if (t) setTimeout(() => qs(t).scrollIntoView({ block: 'center' }), 60); }
+  else if (a === 'del') { if (await clDelete(c)) { closeClPage(); renderClients(); } }
+  else if (a === 'ctr') openCtrModal(c);
+  else if (a === 'pv') { cmDraft = JSON.parse(JSON.stringify(c)); openPv2(); }
+  else if (a === 'cams') { clCams = !clCams; renderClPage(); if (clCams) qs('#cpg-cams').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (a === 'acc') { usOpen(null); usSetRole('client'); const ids = clNvrs(c).map(n => String(n.id)), nm = clNice(c.name).t;
+    qs('#um-name').value = nm; qs('#um-email').value = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email || '') ? c.email : ''; qs('#um-user').value = clPlain(nm).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+    qs('#um-nvrs').querySelectorAll('input').forEach(i => i.checked = ids.includes(i.value)); usNvrAll(); }
+});
+document.querySelectorAll('.nav-tab[data-tab]').forEach(t => t.addEventListener('click', () => { if (clOpenId) closeClPage(); }));
 
 /* ── Acasă, aspectul nou: câte o placă pentru fiecare secțiune ── */
 const HM_IC = { cam: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', doc: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', bag: 'M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', seap: 'M4 10l8-5 8 5M5 20h14M7 10v7M12 10v7M17 10v7', folder: 'M3 6h6l2 3h10v10H3z', bell: 'M6 9a6 6 0 0 1 12 0c0 7 2 8 2 8H4s2-1 2-8zM10 21h4', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', menu: 'M4 7h16M4 12h16M4 17h16' };
@@ -5205,6 +5256,7 @@ function cmFillNvrSelect(c) {
   const sel = qs('#cm-nvrlink');
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(srl|sa|pfa|ii|snc|scs)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   let pick = c && c.equip && c.equip.nvrId ? String(c.equip.nvrId) : '';
+  if (pick && (clients || []).filter(x => x.equip && String(x.equip.nvrId || '') === pick).length > 1) { const L = clNvrs(c, true); if (L.length && !L.some(n => String(n.id) === pick)) pick = String(L[0].id); }   // același NVR la mai mulți clienți: potrivim după nume
   if (!pick && c && c.name) {
     const cn = norm(c.name);
     const m = nvrs.find(n => { const nn = norm(n.name); return nn && cn && (cn.includes(nn) || nn.includes(cn)); }) || clNvrs(c, true)[0];
@@ -5334,7 +5386,7 @@ function openClientModal(c) {
   qs('#client-modal .modal-body').scrollTop = 0;
   if (!c) setTimeout(() => qs('#cm-name').focus(), 50);
 }
-function closeClientModal() { qs('#client-modal').classList.add('hidden'); cmDraft = null; }
+function closeClientModal() { qs('#client-modal').classList.add('hidden'); cmDraft = null; if (clOpenId) renderClPage(); }
 
 function cmCollect() {
   const v = id => qs(id).value.trim();
@@ -5399,12 +5451,13 @@ async function clDelete(c) {
 qs('#cl-list').addEventListener('click', e => {
   const del = e.target.closest('.cl-delbtn');
   if (del) { e.stopPropagation(); const c = (clients || []).find(x => x.id === del.dataset.del); if (c) clDelete(c); return; }
-  const card = e.target.closest('.cl-card'); if (!card) return;
-  const c = (clients || []).find(x => x.id === card.dataset.cid); if (c) openClientModal(c);
+  const card = e.target.closest('.cl-card, .cr[data-cid]'); if (!card) return;
+  const c = (clients || []).find(x => x.id === card.dataset.cid); if (!c) return;
+  if (card.classList.contains('cr') && !e.target.closest('.cr-ed')) openClPage(c.id); else openClientModal(c);
 });
 qs('#cl-list').addEventListener('keydown', e => {
   if (e.target.closest('.cl-delbtn')) return;
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cl-card')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cl-card, .cr[data-cid]')) { e.preventDefault(); e.target.click(); }
 });
 qs('#cm-kind').addEventListener('change', cmKindUi);
 qs('#cm-anaf').addEventListener('click', cmAnafLookup);
@@ -5430,7 +5483,7 @@ qs('#cm-delete').addEventListener('click', async () => {
   if (!ok) return;
   try {
     await clApi('/clients/' + encodeURIComponent(cmDraft.id), { method: 'DELETE' });
-    clients = clients.filter(x => x.id !== cmDraft.id); closeClientModal(); renderClients(); toast('Client șters', 'ok');
+    clients = clients.filter(x => x.id !== cmDraft.id); if (clOpenId === cmDraft.id) closeClPage(); closeClientModal(); renderClients(); toast('Client șters', 'ok');
   } catch (e) { toast(e.message, 'err'); }
 });
 document.querySelectorAll('.cm-up').forEach(b => b.addEventListener('click', () => qs(b.dataset.kind === 'garantie' ? '#cm-wfile' : '#cm-file').click()));
@@ -8486,21 +8539,24 @@ function applyRole() {
 /* ── Client: camerele NVR-urilor lui, cu imagini luate de server ── */
 let mineData = [], mineCur = null, mineTimer = null;
 function mineSnap(nvrId, ch) { const a = getAuth() || {}; return `${getProxyBase()}/snap?nvr=${encodeURIComponent(nvrId)}&ch=${ch}&auto=1&token=${encodeURIComponent(a.token || '')}&t=${Date.now()}`; }
+function mineHtml(L) {
+  const pill = st => st === 'online' ? ['ok', 'Funcționează'] : st === 'warning' ? ['err', 'Probleme la camere'] : st === 'offline' || st === 'auth' ? ['err', 'Nu răspunde'] : ['off', 'Se verifică'];
+  return L.map(n => { const [c, t] = pill(n.status);
+    return `<div class="mine-nvr"><div class="mine-hd"><b>${escapeHtml(n.name)}</b><span class="intg-pill ${c}"><i></i><span>${t}</span></span></div>
+      <div class="mine-grid">${n.cams.map(cm => `<button type="button" class="mine-cam" data-n="${escapeHtml(n.id)}" data-ch="${cm.ch}"><i>Se încarcă…</i><img alt="Camera ${cm.ch}" data-src="${escapeHtml(mineSnap(n.id, cm.ch))}" hidden><span>Camera ${cm.ch}${cm.ok === false ? ' · offline' : ''}</span></button>`).join('')}</div></div>`; }).join('');
+}
 async function loadMine() {
   const box = qs('#mine-list'); if (!box) return;
   try { const r = await clApi('/client/nvrs'); mineData = r.nvrs || []; }
   catch (e) { box.innerHTML = `<div class="cl-empty">${escapeHtml(/HTTP 40[45]|Operație/.test(e.message) ? 'Serverul nu are încă această funcție.' : e.message)}</div>`; return; }
   if (!mineData.length) { box.innerHTML = '<div class="cl-empty">Contul tău nu are încă niciun sistem alocat. Contactează SUPRAVEGHERE24h la 0763 354 355.</div>'; return; }
-  const pill = st => st === 'online' ? ['ok', 'Funcționează'] : st === 'warning' ? ['err', 'Probleme la camere'] : st === 'offline' || st === 'auth' ? ['err', 'Nu răspunde'] : ['off', 'Se verifică'];
-  box.innerHTML = mineData.map(n => { const [c, t] = pill(n.status);
-    return `<div class="mine-nvr"><div class="mine-hd"><b>${escapeHtml(n.name)}</b><span class="intg-pill ${c}"><i></i><span>${t}</span></span></div>
-      <div class="mine-grid">${n.cams.map(cm => `<button type="button" class="mine-cam" data-n="${escapeHtml(n.id)}" data-ch="${cm.ch}"><i>Se încarcă…</i><img alt="Camera ${cm.ch}" data-src="${escapeHtml(mineSnap(n.id, cm.ch))}" hidden><span>Camera ${cm.ch}${cm.ok === false ? ' · offline' : ''}</span></button>`).join('')}</div></div>`; }).join('')
+  box.innerHTML = mineHtml(mineData)
     + '<div class="cm-hint" style="margin-top:4px">Imaginile se actualizează la fiecare minut. Atinge o cameră ca s-o vezi mare. Pentru înregistrări (incidente, Poliție), sună-ne la 0763 354 355.</div>';
   mineLoadImgs();
   clearInterval(mineTimer); mineTimer = setInterval(() => { if (!document.hidden && qs('#panel-mine.on')) { box.querySelectorAll('.mine-cam img').forEach(im => { im.dataset.src = mineSnap(im.closest('.mine-cam').dataset.n, im.closest('.mine-cam').dataset.ch); }); mineLoadImgs(); } }, 60000);
 }
 async function mineLoadImgs() {   // câte 2 deodată, ca să nu încărcăm NVR-ul
-  const ims = [...document.querySelectorAll('#mine-list .mine-cam img[data-src]')];
+  const ims = [...document.querySelectorAll('.panel.on .mine-cam img[data-src]')];
   const one = async () => { const im = ims.shift(); if (!im) return; const src = im.dataset.src; delete im.dataset.src;
     await new Promise(res => { const t = new Image(); t.onload = () => { im.src = src; im.hidden = false; const i = im.parentNode.querySelector('i'); if (i) i.remove(); res(); };
       t.onerror = () => { const i = im.parentNode.querySelector('i'); if (i) i.textContent = 'Imagine indisponibilă'; res(); }; t.src = src; });
@@ -8531,7 +8587,7 @@ document.querySelectorAll('.nav-tab[data-tab="mine"]').forEach(t => t.addEventLi
 let usList = [], usCur = null, usRole = 'staff';
 async function usLoad() {
   const box = qs('#us-list'); if (!box || myRole() !== 'admin') return;
-  try { usList = (await clApi('/admin/users')).users || []; }
+  try { usList = (await clApi('/admin/users')).users || []; if (clOpenId) renderClPage(); }
   catch (e) { box.innerHTML = `<div class="intg-msg err">${escapeHtml(/HTTP 40[45]|Operație/.test(e.message) ? 'Serverul nu are încă această funcție — actualizează serverul (v7.5).' : e.message)}</div>`; return; }
   if (!usList.length) { box.innerHTML = '<div class="intg-msg">Nu ai încă alte conturi. Apasă „+ Cont nou” ca să faci un cont pentru un angajat sau pentru o asociație.</div>'; return; }
   const nvrName = id => (nvrs.find(n => String(n.id) === String(id)) || {}).name || 'NVR';
@@ -10529,6 +10585,23 @@ html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none
 .cr-st{border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
 .cr-st.ok{background:var(--ok-dim);color:var(--st-ok,#1D5A3D)}.cr-st.bad{background:var(--err-dim);color:var(--st-bad,#8E1B14)}.cr-st.warn{background:var(--warn-dim);color:var(--st-warn,#6B4700)}.cr-st.wait{background:var(--bg-3);color:var(--fg-2)}
 .cr-h{margin:24px 4px 10px;font-size:16px;font-weight:800;color:var(--fg)}
+/* Pagina clientului */
+.cr-ed{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--bg-3);color:var(--fg);font:700 14px/1 var(--sans);cursor:pointer}
+.cr:has(.cr-ed){grid-template-columns:46px minmax(0,1fr) auto auto}.cr:not(:has(.cr-st)) .cr-ed{grid-column:4}
+@media(max-width:600px){.cr-ed{display:none}.cr:has(.cr-ed){grid-template-columns:46px minmax(0,1fr) auto}}
+.cpg-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;margin:0 0 6px -4px;border:0;border-radius:12px;background:none;color:var(--accent-tx);font:700 15px/1 var(--sans);cursor:pointer}
+.cpg-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin:0 4px 14px}.cpg-h h2{margin:0;font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:var(--fg);overflow-wrap:anywhere}.cpg-h p{margin:4px 0 0;font-size:15px;color:var(--fg-2)}.cpg-h .cr-st{font-size:14px}
+.cpg-acts,.cpg-bs{display:flex;flex-wrap:wrap;gap:8px}.cpg-acts{margin-bottom:12px}.cpg-bs{margin-top:12px}
+.cpg-b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--bg-1);color:var(--fg);font:700 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.st-card .cpg-b{background:var(--bg-3)}.st-card>.cpg-b{margin-top:12px}.cpg-b.pri{background:#0B5FA5;color:#fff}.cpg-b.del{color:var(--st-bad,#8E1B14);background:var(--err-dim);margin-left:auto}
+.cpg-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.cpg-nv{display:flex;flex-direction:column}.cpg-nv>*{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--gl-line);background:none;color:var(--fg);font-family:var(--sans);text-align:left;text-decoration:none;cursor:pointer}.cpg-nv>:first-child{border-top:0}
+.cpg-nv b{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}.cpg-nv small{display:block;margin-top:2px;font-size:14px;color:var(--fg-2)}.cpg-nv .cr-st{flex-shrink:0}
+.cpg-dl{margin:0}.cpg-dl div{padding:8px 0;border-top:1px solid var(--gl-line)}.cpg-dl div:first-child{border-top:0;padding-top:0}.cpg-dl dt{font-size:13px;color:var(--fg-2)}.cpg-dl dd{margin:2px 0 0;font-size:15px;font-weight:600;color:var(--fg);overflow-wrap:anywhere;white-space:pre-line}.cpg-dl a{color:var(--accent-tx)}
+#cpg-cams{margin-top:14px;scroll-margin-top:84px}
+.cpg-back:focus-visible,.cpg-b:focus-visible,.cpg-nv>:focus-visible,.cr-ed:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
+@media(max-width:900px){.cpg-g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cpg-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cpg-b.del{margin:0}.cpg-acts .pri{grid-column:1/-1}}
 /* Statistici site */
 #an-body{transition:opacity .2s}#an-body.st-wait{opacity:.5}
 .st-top{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px}
