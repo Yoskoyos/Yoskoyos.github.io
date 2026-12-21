@@ -3096,9 +3096,9 @@ function seapReq(method, p, body, bin) {
       for (const c of [].concat(r.headers['set-cookie'] || [])) { const m = /^([^=;\s]+)=([^;]*)/.exec(c); if (m) seapJar[m[1]] = m[2]; }
       const ch = []; let n = 0; r.on('data', d => { n += d.length; if (n < 40e6) ch.push(d); });
       r.on('end', () => { const buf = Buffer.concat(ch);
-        if (r.statusCode >= 400) return reject(new Error('SEAP HTTP ' + r.statusCode));
+        if (r.statusCode >= 300) return reject(new Error('SEAP HTTP ' + r.statusCode + (r.statusCode < 400 && r.headers.location ? ' → ' + String(r.headers.location).slice(0, 80) : '')));
         if (bin) return resolve({ buf, name: decodeURIComponent(((/filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(r.headers['content-disposition'] || '') || [])[1]) || '') });
-        try { resolve(JSON.parse(buf.toString('utf8') || 'null')); } catch { reject(new Error('Răspuns invalid de la SEAP')); } });
+        try { resolve(JSON.parse(buf.toString('utf8') || 'null')); } catch { reject(new Error('Răspuns invalid de la SEAP (' + (r.headers['content-type'] || '?') + ': ' + buf.toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + ')')); } });
     });
     rq.on('timeout', () => rq.destroy(new Error('SEAP nu răspunde')));
     rq.on('error', reject); if (data) rq.write(data); rq.end();
@@ -3185,7 +3185,7 @@ async function seapRun(db, reason) {
   if (seapBusy) return seapBusy;
   seapBusy = (async () => {
     const st = loadSeap(); const now = Date.now(); const since = new Date(now - 30 * 864e5).toISOString(); const found = new Map();
-    let errs = 0;
+    let errs = 0; const errMsg = {};
     for (const [cid, code] of Object.entries(SEAP_CPV)) {
       try {
         const da = await seapReq('POST', 'api-pub/AdvNoticeCommon/GetAdvNoticeList/', { pageSize: 100, pageIndex: 0, publicationDateStart: since, cpvCodeId: +cid, sysNoticeStateId: 2 });
@@ -3194,7 +3194,7 @@ async function seapRun(db, reason) {
         const sp = await seapReq('POST', 'api-pub/NoticeCommon/GetCNoticeList/', { sysNoticeTypeIds: [17], sortProperties: [], pageSize: 100, pageIndex: 0, startPublicationDate: since, sysProcedureStateId: 2, cPVId: +cid });
         for (const x of (sp && sp.items) || []) found.set('sp:' + x.cNoticeId, { key: 'sp:' + x.cNoticeId, type: 'sp', id: x.cNoticeId, no: x.noticeNo, title: x.contractTitle, caFN: x.contractingAuthorityNameAndFN, ca: String(x.contractingAuthorityNameAndFN || '').replace(/^(RO\s*)?\d+\s*-\s*/, ''), cpv: x.cpvCodeAndName, value: x.estimatedValueRon || null, deadline: x.maxTenderReceiptDeadline || x.minTenderReceiptDeadline, published: x.noticeStateDate, kind: (x.sysAcquisitionContractType || {}).text || '', hasLots: !!x.hasLots });
         await sleep(400);
-      } catch (e) { errs++; console.error('[seap]', code, e.message); }
+      } catch (e) { errs++; errMsg[e.message] = (errMsg[e.message] || 0) + 1; console.error('[seap]', code, e.message); }
     }
     let added = 0;
     for (const [k, x] of found) {
@@ -3221,7 +3221,7 @@ async function seapRun(db, reason) {
     }
     for (const [k, it] of Object.entries(st.items)) if (it.status !== 'applied' && it.deadline && Date.parse(it.deadline) < now - 7 * 864e5) delete st.items[k];   // cele ofertate de noi rămân pentru totdeauna   // păstrăm o săptămână după termen
     { const cur = loadSeap(); for (const [k, x] of Object.entries(cur.items)) if (st.items[k]) { for (const f of ['analysis', 'status', 'note', 'bid', 'track', 'files']) if (x[f] !== undefined) st.items[k][f] = x[f]; } }   // păstrăm ce s-a schimbat între timp (stare, analiză)
-    st.lastRun = now; st.lastErr = errs ? `${errs} căutări eșuate` : ''; st.lastReason = reason || '';
+    st.lastRun = now; st.lastErr = errs ? `${errs} căutări eșuate: ${Object.entries(errMsg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([m]) => m).join(' · ').slice(0, 220)}` : ''; st.lastReason = reason || '';
     saveSeap(st);
     return { added, total: Object.keys(st.items).length, errs };
   })().finally(() => { seapBusy = null; });
