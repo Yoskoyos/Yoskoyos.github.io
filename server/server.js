@@ -1718,9 +1718,10 @@ function cleanOp(coll, b, prev) {
       disc: Math.min(70, Math.max(0, Math.round(num(b.disc)))), discUntil: ymd(b.discUntil),
       discStart: Math.round(num(b.disc)) > 0 ? (prev && prev.disc > 0 && prev.discStart && (!prev.discUntil || prev.discUntil >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) ? prev.discStart : new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })) : '',
       ph: prev && Array.isArray(prev.ph) ? prev.ph : [],
-      kitParts: b.kitParts === undefined ? (prev && prev.kitParts) || '' : str(b.kitParts, 600),   // piesele unui kit, câte un cod pe rând (ex. „4x CS-H3C (5mp 2.8mm)”)
+      kitParts: b.kitParts === undefined ? (prev && prev.kitParts) || '' : str(b.kitParts, 600),
+      own: b.own === undefined ? !!(prev && prev.own) : !!b.own,   // piesele unui kit, câte un cod pe rând (ex. „4x CS-H3C (5mp 2.8mm)”)
       ...(prev && prev.autoRef ? { autoRef: prev.autoRef, autoStart: prev.autoStart } : {}),
-      a2t: prev && prev.a2t && (str(b.sku, 60).trim() || str(b.model, 120)) === (prev.sku || prev.model) ? prev.a2t : null };
+      a2t: !(b.own === undefined ? prev && prev.own : b.own) && prev && prev.a2t && (str(b.sku, 60).trim() || str(b.model, 120)) === (prev.sku || prev.model) ? prev.a2t : null };
   }
   if (coll === 'stock') {
     return { ...base, name: str(b.name, 200).trim(), cat: pick(b.cat, ['camera', 'nvr', 'hdd', 'switch', 'cablu', 'sursa', 'altele'], 'altele'),
@@ -1925,7 +1926,7 @@ function shopAvail(x, u) {
   return 'comanda';
 }
 async function shopSync(u, only) {
-  const L = (u.catalog || []).filter(x => x.sell && (x.sku || x.model) && (!only || only.includes(x.id)));
+  const L = (u.catalog || []).filter(x => x.sell && !x.own && (x.sku || x.model) && (!only || only.includes(x.id)));   // own = produs propriu, nu-l căutăm la A2T
   if (!L.length) return { ok: 0, missing: 0 };
   // v14.3: A2T întoarce cel mult 100 de rezultate pe cerere → întrebăm pe bucăți de câte 60 de coduri;
   // dacă o bucată nu răspunde, produsele ei își păstrează prețul vechi (nu le mai marcăm „negăsite”)
