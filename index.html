@@ -3006,6 +3006,44 @@ html,body{overflow-x:hidden}
     </div>
   </div>
 </div>
+<div class="overlay hidden" id="ctype-modal" style="z-index:1250" role="dialog" aria-modal="true" aria-labelledby="ctype-title">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-hdr"><div class="modal-title" id="ctype-title">Ce contract faci cu clientul?</div><div class="modal-x" id="ctype-x" role="button" aria-label="Închide">✕</div></div>
+    <div class="modal-body ctype-b">
+      <button type="button" data-ct="nou"><b>Contract nou</b><span>Montezi tu sistemul. Abonament lunar pe 48 de luni, cu echipamentele incluse.</span></button>
+      <button type="button" data-ct="ment"><b>Contract de mentenanță</b><span>Clientul are deja camere. Le întreții lunar, pe 12 luni cu prelungire automată.</span></button>
+    </div>
+  </div>
+</div>
+<div class="overlay hidden" id="mnt-modal" style="z-index:1200" role="dialog" aria-modal="true" aria-labelledby="mnt-title">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title" id="mnt-title">Contract de mentenanță</div><div class="modal-x" id="mnt-x" role="button" aria-label="Închide">✕</div></div>
+    <div class="modal-body">
+      <div class="cm-hint" style="margin-bottom:8px">Câmpurile vin din fișa clientului. Ce lași gol apare în contract ca „……………” și completezi de mână.</div>
+      <div class="f2"><div class="fg"><label for="mnt-NR">Nr. contract</label><input class="form-input" id="mnt-NR" ></div><div class="fg"><label for="mnt-DATA">Data</label><input class="form-input" id="mnt-DATA" placeholder="zz.ll.aaaa"></div></div>
+      <div class="fg"><label for="mnt-BEN">Beneficiar (denumirea completă)</label><input class="form-input" id="mnt-BEN" ></div>
+      <div class="f2"><div class="fg"><label for="mnt-CIF">CUI / CIF</label><input class="form-input" id="mnt-CIF" ></div><div class="fg"><label for="mnt-REGCOM">Nr. Reg. Comerțului</label><input class="form-input" id="mnt-REGCOM" placeholder="la asociații rămâne gol"></div></div>
+      <div class="f2"><div class="fg"><label for="mnt-REP">Reprezentant</label><input class="form-input" id="mnt-REP" ></div><div class="fg"><label for="mnt-REP_FUNCTIE">În calitate de</label><input class="form-input" id="mnt-REP_FUNCTIE" list="pv2-calits"></div></div>
+      <div class="fg"><label for="mnt-SEDIU">Sediul beneficiarului</label><input class="form-input" id="mnt-SEDIU" ></div>
+      <div class="fg"><label for="mnt-ADRESA">Adresa unde sunt camerele</label><input class="form-input" id="mnt-ADRESA" ></div>
+      <div class="f2"><div class="fg"><label for="mnt-IBAN">IBAN</label><input class="form-input" id="mnt-IBAN" ></div><div class="fg"><label for="mnt-BANCA">Banca</label><input class="form-input" id="mnt-BANCA" ></div></div>
+      <div class="f2"><div class="fg"><label for="mnt-PRET">Mentenanță (lei / lună)</label><input class="form-input" id="mnt-PRET" inputmode="decimal"></div><div class="fg"><label for="mnt-START">Începe la data de</label><input class="form-input" id="mnt-START" placeholder="zz.ll.aaaa"></div></div>
+      <div class="fg"><label for="mnt-VIZITE">Vizite de verificare la client</label><select class="form-input" id="mnt-VIZITE"><option value="">Alege…</option><option>o dată pe an</option><option>de două ori pe an</option><option>o dată la 3 luni</option><option>în fiecare lună</option></select></div>
+      <div class="f2"><div class="fg"><label for="mnt-CONTACT">Persoana de contact</label><input class="form-input" id="mnt-CONTACT" ></div><div class="fg"><label for="mnt-EMAIL">E-mail client</label><input class="form-input" id="mnt-EMAIL" ></div></div>
+      <div class="cm-sec">Anexa 1: ce are clientul montat</div>
+      <div class="f2"><div class="fg"><label for="mnt-M_NVR">Model NVR / DVR</label><input class="form-input" id="mnt-M_NVR" ></div><div class="fg"><label for="mnt-Q_NVR">Buc.</label><input class="form-input" id="mnt-Q_NVR" inputmode="numeric"></div></div>
+      <div class="f2"><div class="fg"><label for="mnt-M_HDD">Hard disk</label><input class="form-input" id="mnt-M_HDD" placeholder="ex. 2 TB"></div><div class="fg"><label for="mnt-Q_HDD">Buc.</label><input class="form-input" id="mnt-Q_HDD" inputmode="numeric"></div></div>
+      <div class="f2"><div class="fg"><label for="mnt-M_EXT">Model camere exterior</label><input class="form-input" id="mnt-M_EXT" ></div><div class="fg"><label for="mnt-Q_EXT">Buc.</label><input class="form-input" id="mnt-Q_EXT" inputmode="numeric"></div></div>
+      <div class="f2"><div class="fg"><label for="mnt-M_INT">Model camere interior</label><input class="form-input" id="mnt-M_INT" ></div><div class="fg"><label for="mnt-Q_INT">Buc.</label><input class="form-input" id="mnt-Q_INT" inputmode="numeric"></div></div>
+      <div class="fg"><label for="mnt-AMPLASARE">Amplasarea camerelor</label><textarea class="form-input" id="mnt-AMPLASARE" rows="2" placeholder="ex. 2 × intrare, 1 × parcare"></textarea></div>
+      <div class="fg"><label for="mnt-DEFECTE">Defecțiuni găsite la preluare</label><textarea class="form-input" id="mnt-DEFECTE" rows="2" placeholder="Se repară separat, pe bază de ofertă. Dacă nu sunt, scrie „nu sunt”."></textarea></div>
+      <div class="fg"><label for="mnt-RETENTIE">Câte zile se păstrează înregistrările acum</label><input class="form-input" id="mnt-RETENTIE" inputmode="numeric"></div>
+      <div class="cm-sec">Semnături pe ecran (opțional)</div>
+      <div class="sig-row" id="mnt-sig" data-sigset="mnt"></div>
+    </div>
+    <div class="modal-foot"><button class="btn" id="mnt-cancel" type="button">Anulează</button><button class="btn primary" id="mnt-go" type="button">Descarcă contractul (Word)</button></div>
+  </div>
+</div>
 <div class="overlay hidden" id="ctr-modal" style="z-index:1200" role="dialog" aria-modal="true" aria-labelledby="ctr-title">
   <div class="modal">
     <div class="modal-hdr"><div class="modal-title" id="ctr-title">Generează contract</div><div class="modal-x" id="ctr-x" role="button" aria-label="Închide">✕</div></div>
@@ -3218,6 +3256,7 @@ html,body{overflow-x:hidden}
       <div class="modal-x" id="cm-x" role="button" aria-label="Închide">✕</div>
     </div>
     <div class="modal-body">
+      <div class="fg"><label for="cm-ctype">Contract</label><select id="cm-ctype"><option value="">Nu e ales</option><option value="nou">Contract nou (montăm noi sistemul)</option><option value="ment">Contract de mentenanță (are deja camere)</option></select></div>
       <div class="cm-sec">Date client</div>
       <div class="f2">
         <div class="fg"><label for="cm-kind">Tip</label><select id="cm-kind"><option value="pf">Persoană fizică</option><option value="pj">Firmă (PJ)</option></select></div>
@@ -5102,6 +5141,7 @@ function renderClientsNew(list, q) {
   const pill = st => st ? `<span class="cr-st ${st.cls}">${escapeHtml(st.txt)}</span>` : '';
   const row = (attr, nm, sub, st) => `<div class="cr" role="button" tabindex="0" ${attr}><span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span><div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}${/data-cid/.test(attr) && roleEdit('clients') ? `<button type="button" class="cr-ed" aria-label="Editează ${escapeHtml(nm.t)}">Editează</button>` : ''}</div>`;
   list.innerHTML = (rows.length ? `<div class="cr-list">${rows.map(({ c, L, nm, st }) => row(`data-cid="${escapeHtml(c.id)}" title="${escapeHtml(c.name)}"`, nm, [
+      clType(c) === 'ment' ? 'Mentenanță' : '',
       L.length ? escapeHtml(nvrsTxt(L)) : nm.isAs ? 'Asociație' : c.kind === 'pj' ? 'Firmă' : 'Persoană fizică',
       c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a>` : '',
       ].filter(Boolean).join(' · ') + (c.sub && c.sub.active && +c.sub.amount ? `<span class="cr-p"> · ${fmtLei(+c.sub.amount)}/lună</span>` : ''), st)).join('')}</div>` : '')
@@ -5131,7 +5171,7 @@ function renderClPage() {
   const acc = myRole() !== 'admin' ? '' : card('Contul lui în aplicație', us.length ? `<div class="cpg-nv">${us.map(u => `<button type="button" data-us="${H(u.username)}"><span><b>${H(u.name || u.username)}</b><small>${H(u.username)} · ${u.act && u.act.lastSeen ? 'văzut ' + H(fmtAgo(u.act.lastSeen)) : 'nu s-a logat încă'}</small></span>${pill(u.disabled ? { cls: 'bad', txt: 'Oprit' } : { cls: 'ok', txt: 'Activ' })}</button>`).join('')}</div>`
     : `<p class="st-no">Nu are cont. Cu un cont își vede singur camerele, de pe telefon.</p>${L.length ? '<button type="button" class="cpg-b" data-a="acc">Fă-i cont</button>' : '<p class="st-no">Leagă întâi un NVR de client.</p>'}`);
   el.innerHTML = `<button type="button" class="cpg-back" data-a="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Toți clienții</button>
-    <div class="cpg-h"><div><h2>${H(nm.t)}</h2><p>${s.active && +s.amount ? `<b>${fmtLei(+s.amount)}</b> pe lună${s.start ? ', din ' + ymLabel(s.start) : ''}` : 'Fără abonament'}</p></div>${pill(st)}</div>
+    <div class="cpg-h"><div><h2>${H(nm.t)}</h2><p>${s.active && +s.amount ? `<b>${fmtLei(+s.amount)}</b> pe lună${s.start ? ', din ' + ymLabel(s.start) : ''}` : 'Fără abonament'}${clType(c) ? `<br>${CT_NAME[clType(c)]}` : ''}</p></div>${pill(st)}</div>
     <div class="cpg-acts">${ed ? '<button type="button" class="cpg-b pri" data-a="edit">Editează</button>' : ''}${tel ? `<a class="cpg-b" href="tel:${H(tel)}">Sună</a>` : ''}${mob ? `<a class="cpg-b" href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${okMail ? `<a class="cpg-b" href="mailto:${H(c.email)}">E-mail</a>` : ''}${ed ? '<button type="button" class="cpg-b del" data-a="del">Șterge clientul</button>' : ''}</div>
     <div class="cpg-g">${cams}${data}${docs}${acc}</div><div id="cpg-cams"></div>`;
   if (clCams) clShowCams(L);
@@ -5376,11 +5416,11 @@ function renderCmFiles() {
   qs('#cm-wfiles').innerHTML = wars.length ? wars.map(row).join('') : '<div class="cm-hint">Nicio garanție încărcată.</div>';
 }
 
-function openClientModal(c) {
-  cmDraft = c ? JSON.parse(JSON.stringify(c)) : { id: null, kind: 'pf', name: '', equip: {}, sub: { active: false, paid: {} }, contracts: [] };
+function openClientModal(c, ctype) {
+  cmDraft = c ? JSON.parse(JSON.stringify(c)) : { id: null, kind: ctype ? 'pj' : 'pf', name: '', equip: {}, sub: { active: false, paid: {} }, contracts: [] };
   cmDraft.sub = cmDraft.sub || { paid: {} }; cmDraft.sub.paid = cmDraft.sub.paid || {}; cmDraft.equip = cmDraft.equip || {};
   const e = cmDraft.equip, s = cmDraft.sub;
-  qs('#cm-title').textContent = c ? c.name : 'Client nou';
+  qs('#cm-title').textContent = c ? c.name : 'Client nou'; qs('#cm-ctype').value = c ? clType(c) : ctype || ''; cmTypeUi(); qs('#client-modal').toggleAttribute('data-new', !c);
   qs('#cm-kind').value = cmDraft.kind || 'pf';
   const set = (id, v) => { qs(id).value = v == null ? '' : v; };
   set('#cm-name', cmDraft.name); set('#cm-code', cmDraft.code); set('#cm-contact', cmDraft.contact); set('#cm-regcom', cmDraft.regCom);
@@ -5392,7 +5432,7 @@ function openClientModal(c) {
   cmFillSuppliers(e.supplier || '');
   qs('#cm-anaf-msg').hidden = true;
   cmFillNvrSelect(c);
-  qs('#cm-delete').style.display = c ? '' : 'none'; qs('#cm-gen').style.display = c ? '' : 'none'; qs('#cm-pv').style.display = c ? '' : 'none';
+  qs('#cm-delete').style.display = c ? '' : 'none'; qs('#cm-gen .cmf-lg').textContent = c ? 'Generează contract' : 'Salvează și fă contractul'; qs('#cm-pv').style.display = c ? '' : 'none';
   cmKindUi(); cmSubUi(); renderCmFiles();
   qs('#client-modal').classList.remove('hidden');
   qs('#client-modal .modal-body').scrollTop = 0;
@@ -5403,7 +5443,7 @@ function closeClientModal() { qs('#client-modal').classList.add('hidden'); cmDra
 function cmCollect() {
   const v = id => qs(id).value.trim();
   return {
-    kind: qs('#cm-kind').value, name: v('#cm-name'), code: v('#cm-code'), contact: v('#cm-contact'), regCom: v('#cm-regcom'),
+    kind: qs('#cm-kind').value, ctype: qs('#cm-ctype').value, name: v('#cm-name'), code: v('#cm-code'), contact: v('#cm-contact'), regCom: v('#cm-regcom'),
     phone: v('#cm-phone'), email: v('#cm-email'), address: v('#cm-address'), notes: qs('#cm-notes').value,
     equip: { nvr: v('#cm-nvr'), cams: v('#cm-cams'), installDate: v('#cm-install'), warrantyUntil: v('#cm-warranty'), details: qs('#cm-equip').value, nvrId: qs('#cm-nvrlink').value,
              supplier: cmSupplierValue(), supplierInvoice: v('#cm-supinv'), purchaseDate: v('#cm-purchase') },
@@ -5419,7 +5459,7 @@ async function cmSave(quiet) {
     const r = cmDraft.id
       ? await clApi('/clients/' + encodeURIComponent(cmDraft.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       : await clApi('/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const saved = r.client;
+    const saved = r.client; if (!saved.ctype) { lsSet('yca_ctype_' + saved.id, body.ctype); }
     clients = clients || [];
     const i = clients.findIndex(x => x.id === saved.id);
     if (i >= 0) clients[i] = saved; else clients.push(saved);
@@ -5432,7 +5472,7 @@ async function cmSave(quiet) {
   finally { btn.disabled = false; }
 }
 
-qs('#cl-add-btn').addEventListener('click', () => openClientModal(null));
+qs('#cl-add-btn').addEventListener('click', async () => { const t = await askCtrType(); if (t) openClientModal(null, t); });
 // Copie de siguranță: ZIP generat pe server (clienti.csv + clienti.json + documentele fiecărui client)
 qs('#cl-backup-btn').addEventListener('click', () => {
   const auth = getAuth();
@@ -9960,6 +10000,7 @@ let ctrClient = null;
 let ctrQuote = null;
 async function openCtrModal(cArg, qArg) {
   const c = (cArg && cArg.id) ? cArg : cmDraft; if (!c || !c.id) return;
+  if (!qArg) { let ty = clType(c); if (!ty) { ty = await askCtrType(); if (!ty) return; await setClType(c, ty); } if (ty === 'ment') return openMntModal(c); }
   ctrClient = c;
   if (!quotes && !qArg) { try { await loadQuotes(true); } catch {} }
   const q = qArg || (quotes || []).filter(x => x.clientId === c.id).sort((a, b) => b.createdAt - a.createdAt)[0];
@@ -10107,7 +10148,54 @@ async function genContract() {
   } catch (e) { toast(e.message, 'err'); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
-qs('#cm-gen').addEventListener('click', () => openCtrModal());
+/* ═══ Tipul contractului: nou (montăm noi) sau mentenanță (are deja camere) ═══ */
+const CT_NAME = { nou: 'Contract nou', ment: 'Contract de mentenanță' };
+function clType(c) {   // de pe server; până la actualizarea lui, din memoria dispozitivului sau din numele contractului
+  if (!c) return ''; if (c.ctype) return c.ctype;
+  const l = c.id ? lsGet('yca_ctype_' + c.id, '') : ''; if (l) return l;
+  const f = (c.contracts || []).filter(x => x.kind === 'contract'); return f.some(x => /mentenan/i.test(x.name || '')) ? 'ment' : f.some(x => /^Contract \d/i.test(x.name || '')) ? 'nou' : '';
+}
+let ctypeDone = null;
+function askCtrType() { return new Promise(ok => { ctypeDone = ok; qs('#ctype-modal').classList.remove('hidden'); setTimeout(() => qs('#ctype-modal [data-ct]').focus(), 50); }); }
+function ctypeEnd(v) { qs('#ctype-modal').classList.add('hidden'); const f = ctypeDone; ctypeDone = null; if (f) f(v); }
+qs('#ctype-modal').addEventListener('click', e => { const b = e.target.closest('[data-ct]'); if (b) ctypeEnd(b.dataset.ct); else if (e.target.id === 'ctype-modal' || e.target.id === 'ctype-x') ctypeEnd(''); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ctypeDone) ctypeEnd(''); });
+async function setClType(c, v) {
+  lsSet('yca_ctype_' + c.id, v);
+  try { const r = await clApi('/clients/' + encodeURIComponent(c.id), jsonOpt('PUT', { ...c, ctype: v })); const i = (clients || []).findIndex(x => x.id === c.id); if (i >= 0 && r.client) clients[i] = r.client; if (cmDraft && cmDraft.id === c.id) cmDraft.ctype = v; } catch {}
+}
+function cmTypeUi() { const m = qs('#cm-ctype').value === 'ment'; document.querySelector('label[for="cm-amount"]').textContent = m ? 'Mentenanță lunară (lei)' : 'Abonament lunar (lei)'; }
+qs('#cm-ctype').addEventListener('change', cmTypeUi);
+const MNT_KEYS = ['NR','DATA','BEN','CIF','REGCOM','REP','REP_FUNCTIE','SEDIU','ADRESA','IBAN','BANCA','PRET','START','VIZITE','CONTACT','EMAIL','M_NVR','Q_NVR','M_HDD','Q_HDD','M_EXT','Q_EXT','M_INT','Q_INT','AMPLASARE','DEFECTE','RETENTIE'];
+let mntClient = null;
+function openMntModal(c) {
+  mntClient = c; const d = new Date(), z = x => String(x).padStart(2, '0'), dd = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear();
+  const [rp, rl] = String(c.contact || '').split(/\s+[—-]\s+/), e = c.equip || {}, st = (c.sub || {}).start || '';
+  const V = { NR: lsGet('yca_ctr_next', '105'), DATA: dd, BEN: c.name || '', CIF: c.code || '', REGCOM: c.regCom || '', REP: rp || '', REP_FUNCTIE: rl || (/asocia/i.test(c.name) ? 'Președinte' : 'Administrator'), SEDIU: c.address || '', ADRESA: c.address || '',
+    PRET: c.sub && +c.sub.amount ? String(c.sub.amount).replace('.', ',') : '', START: st > ymNow() ? '01.' + st.slice(5) + '.' + st.slice(0, 4) : dd, VIZITE: lsGet('yca_mnt_viz', ''), CONTACT: [rp, c.phone].filter(Boolean).join(', '), EMAIL: c.email || '', M_NVR: e.nvr || '', Q_NVR: e.nvr ? '1' : '' };
+  for (const k of MNT_KEYS) qs('#mnt-' + k).value = V[k] || '';
+  qs('#mnt-title').textContent = 'Contract de mentenanță: ' + c.name; sigReset(); qs('#mnt-modal').classList.remove('hidden'); qs('#mnt-modal .modal-body').scrollTop = 0;
+}
+const closeMnt = () => qs('#mnt-modal').classList.add('hidden');
+qs('#mnt-x').addEventListener('click', closeMnt); qs('#mnt-cancel').addEventListener('click', closeMnt);
+qs('#mnt-go').addEventListener('click', async () => {
+  const btn = qs('#mnt-go'), old = btn.textContent, c = mntClient; btn.disabled = true; btn.textContent = 'Se generează…';
+  try {
+    const r = await fetch('contract-mentenanta-template.docx?v=2', { cache: 'no-store' }); if (!r.ok) throw new Error('Nu găsesc șablonul de contract');
+    const val = {}; for (const k of MNT_KEYS) val[k] = qs('#mnt-' + k).value.trim();
+    const blob = await docxFill(await r.arrayBuffer(), val, await ctrStamp(), { REGCOM: '—' });
+    const name = ('Contract ' + (val.NR || '') + ' mentenanta - ' + (clNice(val.BEN || c.name).t || 'client')).replace(/[\\/:*?"<>|„”]+/g, ' ').replace(/\s+/g, ' ').trim() + '.docx';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    if (/^\d+$/.test(val.NR)) lsSet('yca_ctr_next', String(+val.NR + 1)); if (val.VIZITE) lsSet('yca_mnt_viz', val.VIZITE);
+    let kept = false;
+    try { const up = await clApi(`/clients/${encodeURIComponent(c.id)}/contracts?kind=contract&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
+      const i = (clients || []).findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts; if (cmDraft && cmDraft.id === up.client.id) { cmDraft.contracts = up.client.contracts; renderCmFiles(); } kept = true; } catch {}
+    closeMnt(); renderClients(); toast(kept ? 'Contract de mentenanță generat și pus în fișa clientului' : 'Contract descărcat, dar nu s-a putut pune în fișa clientului', kept ? 'ok' : 'warn');
+  } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; btn.textContent = old; }
+});
+qs('#cm-gen').addEventListener('click', async () => {   // salvăm întâi, ca datele noi să ajungă în contract
+  const nw = !cmDraft.id, sv = nw || roleEdit('clients') ? await cmSave(!nw) : cmDraft; if (sv) openCtrModal(sv);
+});
 /* ═══ Proces-verbal de recepție (Word) — completat din fișa clientului și din NVR-ul legat, verificat pe loc ═══ */
 // NVR-urile clientului pentru PV: cel legat în fișă, altfel le alegi (pot fi mai multe, ex. câte unul pe scară)
 async function pvPickNvrs(c) {
@@ -10597,6 +10685,10 @@ html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none
 .cr-st{border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
 .cr-st.ok{background:var(--ok-dim);color:var(--st-ok,#1D5A3D)}.cr-st.bad{background:var(--err-dim);color:var(--st-bad,#8E1B14)}.cr-st.warn{background:var(--warn-dim);color:var(--st-warn,#6B4700)}.cr-st.wait{background:var(--bg-3);color:var(--fg-2)}
 .cr-h{margin:24px 4px 10px;font-size:16px;font-weight:800;color:var(--fg)}
+/* Alegerea contractului */
+.ctype-b{display:grid;gap:10px}.ctype-b button{display:block;width:100%;padding:18px;border:2px solid var(--border);border-radius:18px;background:var(--bg-2);color:var(--fg);font-family:var(--sans);text-align:left;cursor:pointer}.ctype-b b{display:block;font-size:18px;font-weight:800}.ctype-b span{display:block;margin-top:4px;font-size:15px;line-height:1.45;color:var(--fg-2)}
+.ctype-b button:hover{border-color:var(--accent)}.ctype-b button:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
+@media(max-width:600px){#client-modal[data-new] #cm-cancel{display:none!important}#client-modal[data-new] .modal-foot .btn{flex:1 1 0!important;width:auto!important}}
 /* Pagina clientului */
 .cr-ed{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--bg-3);color:var(--fg);font:700 14px/1 var(--sans);cursor:pointer}
 .cr:has(.cr-ed){grid-template-columns:46px minmax(0,1fr) auto auto}.cr:not(:has(.cr-st)) .cr-ed{grid-column:4}

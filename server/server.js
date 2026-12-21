@@ -58,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.7;
+const VERSION_NUM    = 14.8;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1216,6 +1216,7 @@ function cleanClient(b, prev) {
   return {
     id: prev ? prev.id : newId(),
     kind: b.kind === 'pj' ? 'pj' : 'pf',
+    ctype: b.ctype === undefined ? ((prev && prev.ctype) || '') : ['nou', 'ment'].includes(b.ctype) ? b.ctype : '',   // contract nou / mentenanță
     name: str(b.name, 200).trim(), contact: str(b.contact, 200), code: str(b.code, 40),
     regCom: str(b.regCom, 40), phone: str(b.phone, 60), email: str(b.email, 200),
     address: str(b.address, 400), notes: str(b.notes, 4000),
@@ -1236,7 +1237,7 @@ function clientFromQuote(q, msg) {
   try {
     const cl = loadClients(); const list = userClients(cl, q.owner);
     const nx = new Date(); nx.setMonth(nx.getMonth() + 1);
-    const c = cleanClient({ kind: 'pj', name: q.customer.assoc || ('Asociația de proprietari ' + q.customer.address), contact: [q.customer.name, q.customer.role].filter(Boolean).join(' — '),
+    const c = cleanClient({ kind: 'pj', ctype: 'nou', name: q.customer.assoc || ('Asociația de proprietari ' + q.customer.address), contact: [q.customer.name, q.customer.role].filter(Boolean).join(' — '),
       phone: q.customer.phone, email: q.customer.email, address: [q.customer.address, q.customer.city].filter(Boolean).join(', '),
       notes: `Din oferta nr. ${q.no} acceptată pe ${roDate(Date.now())} · ${q.pricing.totalCams} camere · ${lei(q.pricing.total)} / lună${q.pricing.months ? ' · contract ' + q.pricing.months + ' luni' : ''}${msg ? '\nMesaj client: ' + msg : ''}`,
       equip: { cams: q.pricing.totalCams },
