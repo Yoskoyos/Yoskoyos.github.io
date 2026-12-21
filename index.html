@@ -3864,6 +3864,11 @@ function stopMonitor(){ if(monitorTimer){ clearInterval(monitorTimer); monitorTi
 
 const _checking = new Set();
 let _srvMon = { at: 0, list: [] };
+// legătura acestui dispozitiv cu serverul (dacă lipsește, nu putem spune nimic despre NVR-uri)
+async function srvLinkOk() {
+  if (navigator.onLine === false) return false;
+  try { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); const r = await fetch(getProxyBase() + '/health?t=' + Date.now(), { signal: c.signal, cache: 'no-store' }); clearTimeout(t); return r.status < 500; } catch { return false; }
+}
 async function srvMonState(id){
   try {
     if (Date.now() - _srvMon.at > 60000) {
@@ -3876,7 +3881,7 @@ async function srvMonState(id){
 }
 async function checkAll(){
   updateHdrStatus('checking');
-  let hasErr = false, hasWarn = false;
+  let hasErr = false, hasWarn = false, linkDown = false;
 
   for (const nvr of nvrs) {
     const idx = nvrs.findIndex(n=>n.id===nvr.id);
@@ -3885,6 +3890,7 @@ async function checkAll(){
     _checking.add(nvr.id);
     let res = await checkNvr(nvr);
     if (!res.online) { await new Promise(r => setTimeout(r, 2000)); res = await checkNvr(nvr); }   // a doua încercare înainte de „nu răspunde”
+    if (!res.online && !(await srvLinkOk())) { _checking.delete(nvr.id); linkDown = true; break; }   // net picat aici, nu la NVR: păstrăm starea dinainte
     if (!res.online) {
       // a treia părere: monitorul de pe server verifică același NVR din 5 în 5 minute
       const sv = await srvMonState(nvr.id);
@@ -3990,7 +3996,7 @@ async function checkAll(){
 
       if (prevStatus === 'offline' || prevStatus === 'unknown') {
         addLog('ok', `<b>${nvr.name}</b> — revenit online (${activeCams}/${totalCams} camere active)`);
-        addAlert('info', nvr, `✅ NVR revenit online · ${activeCams}/${totalCams} camere active`, 'info');
+        if (prevStatus === 'offline') addAlert('info', nvr, `✅ NVR revenit online · ${activeCams}/${totalCams} camere active`, 'info');
       } else {
         // detectare schimbări per cameră (doar dacă NVR era deja online)
         const prevCams = prevCamsSnap;
@@ -4028,8 +4034,13 @@ async function checkAll(){
 
   save(SK.nvrs, nvrs);
   renderAll();
+  if (linkDown) { if (_linkWas) addLog('warn', 'Fără legătură cu serverul — starea NVR-urilor e cea de la ultima verificare reușită'); _linkWas = false; updateHdrStatus('link'); return; }
+  if (!_linkWas) addLog('ok', 'Legătura cu serverul a revenit');
+  _linkWas = true;
   updateHdrStatus(hasErr ? 'err' : hasWarn ? 'warn' : 'ok');
 }
+let _linkWas = true;
+window.addEventListener('online', () => { if (!_linkWas) checkAll(); });
 
 /* ═══════════════════════════════════════
    RENDER
@@ -4625,6 +4636,7 @@ function updateHdrStatus(state){
   if (state==='ok'){ txt.textContent='Toate sistemele operaționale'; }
   else if (state==='warn'){ dot.classList.add('warn'); txt.textContent='Avertizări detectate'; }
   else if (state==='err'){ dot.classList.add('err'); txt.textContent='Probleme detectate'; }
+  else if (state==='link'){ dot.classList.add('warn'); txt.textContent='Fără legătură cu serverul'; }
   else { txt.textContent='Se verifică...'; }
 }
 
