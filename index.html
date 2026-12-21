@@ -1299,41 +1299,6 @@ html:not(.unlocked) .app{display:none}
 .an-mob{display:none;border:0;background:none;font-family:inherit;cursor:pointer}
 @media(max-width:600px){.nav-tab.nav-desk,.nav-tab.mob-hide{display:none!important}.mob-tabs-sec{display:block!important}.an-mob{display:flex}}
 @media(max-width:600px){.cp-btn.an-mob{display:inline-flex;border:1px solid var(--border);background:var(--bg-1)}}
-.an-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.an-kpi{background:var(--bg-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0}
-.an-kpi-l{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--fg-3);text-transform:uppercase;letter-spacing:.06em}
-.an-kpi-l svg{width:15px;height:15px;flex-shrink:0}
-.an-kpi-v{font-size:30px;font-weight:800;line-height:1.1;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--fg)}
-.an-kpi-s{font-size:12px;color:var(--fg-3);margin-top:3px}
-.an-card{background:var(--bg-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0}
-.an-card h4{margin:0 0 12px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);display:flex;justify-content:space-between;gap:8px}
-.an-card h4 span{text-transform:none;letter-spacing:0;font-weight:600}
-.an-chartwrap{position:relative}
-.an-chartwrap svg{display:block;width:100%;height:auto;overflow:visible}
-.an-tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg-1);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.35;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums}
-.an-tip b{font-weight:800}
-.an-empty{display:flex;align-items:center;justify-content:center;height:150px;color:var(--fg-3);font-size:13px;text-align:center;border:1px dashed var(--border);border-radius:10px}
-.an-funnel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.an-step{border-radius:10px;padding:10px 12px;background:var(--bg-2);min-width:0}
-.an-step b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.an-step span{font-size:12px;color:var(--fg-2)}
-.an-step small{display:block;font-size:11px;color:var(--fg-3);margin-top:2px}
-.an-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-.an-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.an-li{display:grid;grid-template-columns:22px minmax(0,1fr) auto 44px;align-items:center;gap:8px;padding:7px 0;font-size:13.5px}
-.an-li+.an-li{border-top:1px solid var(--border)}
-.an-li .ic{font-size:15px;text-align:center;color:var(--fg-3)}
-.an-li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.an-li .tr{grid-column:2/-1;height:4px;border-radius:4px;background:var(--bg-2);overflow:hidden;margin-top:-2px}
-.an-li .tr i{display:block;height:100%;border-radius:4px;background:var(--blue)}
-.an-li b{font-variant-numeric:tabular-nums}
-.an-li em{font-style:normal;font-size:12px;color:var(--fg-3);text-align:right;font-variant-numeric:tabular-nums}
-.an-seg{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px;margin:4px 0 12px}
-.an-seg i{display:block;height:100%}
-.an-legend{display:flex;flex-direction:column;gap:8px}
-.an-legend div{display:flex;align-items:center;gap:8px;font-size:13.5px}
-.an-legend s{width:10px;height:10px;border-radius:3px;flex-shrink:0}
-.an-legend b{margin-left:auto;font-variant-numeric:tabular-nums}
 .of-list{display:flex;flex-direction:column;gap:8px}
 .of-card{display:grid;grid-template-columns:86px minmax(0,1fr) auto 130px;align-items:center;gap:12px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r,12px);padding:12px 14px;cursor:pointer;transition:border-color .15s,transform .15s}
 .of-card:hover{border-color:var(--accent);transform:translateY(-1px)}
@@ -1451,27 +1416,6 @@ html:not(.unlocked) .app{display:none}
 .ag-reply{display:flex;gap:6px}.ag-reply .form-input{flex:1;width:auto;font-family:var(--sans)}.ag-reply .btn{width:auto;flex:0 0 auto}
 .ag-acts{display:flex;gap:14px;justify-content:flex-end}
 
-.an-in{animation:anIn .55s cubic-bezier(.22,1,.36,1) both}
-@keyframes anIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
-.an-sumrow{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;margin:-2px 0 12px}
-.an-big b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}.an-big span{font-size:12px;color:var(--fg-3)}
-.an-mini{display:flex;flex-direction:column;min-width:70px}.an-mini span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);font-weight:700}.an-mini b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.an-mini small{font-size:11px;color:var(--fg-3)}
-.an-sw{position:relative;display:inline-flex;background:var(--bg-2);border-radius:999px;padding:3px;margin-right:auto;margin-left:12px;text-transform:none;letter-spacing:0}
-.an-sw button{position:relative;z-index:1;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--fg-3);padding:4px 12px;border-radius:999px;cursor:pointer;transition:color .25s}
-.an-sw button.on{color:#fff}.an-sw i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--accent);transition:transform .35s cubic-bezier(.22,1,.36,1)}
-.an-sw button.on~i{transform:translateX(0)}.an-sw button[data-m=views].on~i{transform:translateX(100%)}
-.an-stem{transform-box:fill-box;transform-origin:50% 100%}.an-head{transform-box:fill-box;transform-origin:50% 50%}
-.an-play .an-stem{animation:anGrow .7s cubic-bezier(.22,1,.36,1) var(--d) both}
-.an-play .an-head{animation:anPop .45s cubic-bezier(.34,1.56,.64,1) calc(var(--d) + .45s) both}
-.an-play .an-avg{animation:anFade .6s ease 1s both}
-@keyframes anGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@keyframes anPop{from{transform:scale(0)}to{transform:scale(1)}}
-@keyframes anFade{from{opacity:0}}
-.an-pop{transition:opacity .2s}.an-chartwrap svg:hover .an-pop:not(.hov){opacity:.55}.an-pop.hov .an-head{transform:scale(1.35)}.an-pop .an-head{transition:transform .2s}
-@media (prefers-reduced-motion:reduce){.an-in,.an-play .an-stem,.an-play .an-head,.an-play .an-avg{animation:none}}
-.an-foot{font-size:11.5px;color:var(--fg-3);margin-top:10px}
-@media(max-width:900px){.an-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.an-grid3{grid-template-columns:1fr}}
-@media(max-width:600px){.an-grid{grid-template-columns:1fr}.an-kpi-v{font-size:26px}.an-step{padding:9px 10px}.an-step b{font-size:19px}.an-step span{font-size:11.5px}}
 
 /* ── Ferestre (modale) — aspect unitar: antet cu iconiță, etichete clare, câmpuri mari, butoane aliniate ── */
 .modal{border-radius:18px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.08)}
@@ -8229,128 +8173,88 @@ setTimeout(() => { if (getAuth()) loadOps(true); }, 4500); setInterval(() => { i
 
 
 /* ═══ Vizitatori site — din Cloudflare Web Analytics, prin server (/analytics) ═══ */
-const AN_PAGES = { '/': 'Prima pagină', '/index.html': 'Prima pagină', '/calculator-pret.html': 'Calculator preț', '/contact.html': 'Contact', '/oferta-asociatii.html': 'Oferta pentru asociații', '/despre-noi.html': 'Despre noi', '/echipamente.html': 'Echipamente', '/camere-ip.html': 'Camere IP', '/nvr.html': 'NVR', '/accesorii.html': 'Accesorii', '/kit-uri-camere.html': 'Kit-uri camere', '/sistem-vechi.html': 'Sistem vechi' };
-const anPage = p => AN_PAGES[p] || (/supraveghere-video-bloc-(.+)\.html$/.test(p) ? 'Zona ' + p.match(/bloc-(.+)\.html$/)[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : p);
-const AN_DEV = { mobile: '📱 Telefon', desktop: '💻 Calculator', tablet: '📟 Tabletă' };
+const AN_PAGES = { '/': 'Prima pagină', '/index.html': 'Prima pagină', '/calculator-pret.html': 'Calculator preț', '/contact.html': 'Contact', '/oferta-asociatii.html': 'Oferta pentru asociații', '/despre-noi.html': 'Despre noi', '/echipamente.html': 'Echipamente', '/camere-ip.html': 'Camere IP', '/nvr.html': 'NVR', '/accesorii.html': 'Accesorii', '/kit-uri-camere.html': 'Kit-uri camere', '/sistem-vechi.html': 'Sistem vechi', '/cos.html': 'Coșul de cumpărături', '/termeni-si-conditii.html': 'Termeni și condiții', '/nvr-uri.html': 'NVR-uri', '/camere-ip-exterior.html': 'Camere IP de exterior', '/oferta-bloc.html': 'Pagina pentru reclame' };
+const anCap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const anPage = p => AN_PAGES[p] || (/supraveghere-video-bloc-(.+)\.html$/.test(p) ? 'Zona ' + p.match(/bloc-(.+)\.html$/)[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : anCap(String(p || '').replace(/\.html$/, '').split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Altă pagină'));
 let anBusy = false;
-const anReduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-// numere care „urcă” de la 0 (ușor, ease-out) — păstrează formatul (separator de mii, zecimale cu virgulă)
-function anCount(el, dur) {
-  const raw = el.dataset.v != null ? el.dataset.v : el.textContent; const dec = /,\d/.test(raw) ? (raw.split(',')[1] || '').replace(/\D/g, '').length : 0;
-  const target = parseFloat(String(raw).replace(/\./g, '').replace(',', '.')) || 0; if (!target || anReduce()) return;
-  const fmt = v => dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('ro-RO');
-  const t0 = performance.now(), d = dur || 900; el.textContent = fmt(0);
-  const tick = t => { const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(target * e); if (p < 1) requestAnimationFrame(tick); else el.textContent = raw; };
-  requestAnimationFrame(tick);
+const ST_LUNI = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
+const stDay = k => +k.slice(8, 10) + ' ' + ST_LUNI[+k.slice(5, 7) - 1];
+const stN = n => Number(n || 0).toLocaleString('ro-RO');
+const stDe = (n, one, many) => n === 1 ? '1 ' + one : stN(n) + ((n % 100 >= 1 && n % 100 <= 19) || n === 0 ? ' ' : ' de ') + many;
+const ST_I = { inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>', layers: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>' };
+const stIc = n => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ST_I[n]}</svg>`;
+// zilele fără date se completează cu zero; perioadele lungi se adună pe săptămâni (luni–duminică)
+function stSeries(a, days) {
+  const got = new Map((a.daily || []).map(d => [d.date, d])); if (!got.size) return { D: [], week: false };
+  const end = new Date().toISOString().slice(0, 10), start = days ? new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10) : [...got.keys()].sort()[0], D = [];
+  for (const t = new Date(start + 'T12:00:00Z'); t.toISOString().slice(0, 10) <= end; t.setUTCDate(t.getUTCDate() + 1)) {
+    const k = t.toISOString().slice(0, 10), g = got.get(k) || {}; D.push({ from: k, to: k, wd: t.getUTCDay(), views: g.views || 0, visits: g.visits || 0 }); }
+  if (D.length <= 31) return { D, week: false };
+  const W = []; for (const d of D) { if (!W.length || d.wd === 1) W.push({ ...d }); else { const w = W[W.length - 1]; w.to = d.to; w.views += d.views; w.visits += d.visits; } }
+  return W.length <= 26 ? { D: W, week: true } : { D: W.slice(-26), week: true };
 }
-// intrarea paginii: carduri în cascadă, cifre care urcă, bare care se umplu
-function anAnimate(body) {
-  if (anReduce()) return;
-  body.querySelectorAll('.an-kpi, .an-card').forEach((c, i) => { c.classList.add('an-in'); c.style.animationDelay = (i * 60) + 'ms'; });
-  body.querySelectorAll('.an-kpi-v, .an-step b').forEach((el, i) => setTimeout(() => anCount(el, 1000), 120 + i * 50));
-  body.querySelectorAll('.an-li .tr i, .an-seg i').forEach((b, i) => { const w = b.style.width; b.style.width = '0'; b.style.transition = 'none';
-    requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = `width .9s cubic-bezier(.22,1,.36,1) ${300 + i * 45}ms`; b.style.width = w; })); });
-  body.querySelectorAll('.an-legend b').forEach((el, i) => { el.style.opacity = 0; setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = 1; }, 500 + i * 80); });
-}
-function anChart(body, D, m) {
-  const cw = body.querySelector('#an-cw'), sum = body.querySelector('#an-sum'); if (!cw) return;
-  const N = n => Number(n || 0).toLocaleString('ro-RO'), val = d => d[m] || 0, tot = D.reduce((t, d) => t + val(d), 0);
-  const best = D.reduce((b, d) => val(d) > val(b) ? d : b, D[0]), avg = tot / D.length;
-  const lbl = m === 'views' ? ['pagini văzute', 'pagini'] : ['vizite', 'vizite'];
-  sum.innerHTML = `<div class="an-big"><b data-v="${N(tot)}">${N(tot)}</b><span>${lbl[0]} în perioadă</span></div>
-    <div class="an-mini"><span>Ziua record</span><b>${N(val(best))}</b><small>${fmtDate(best.date).slice(0, 5)}</small></div>
-    <div class="an-mini"><span>Medie / zi</span><b>${avg.toFixed(1).replace('.', ',')}</b><small>${lbl[1]}</small></div>
-    <div class="an-mini"><span>Azi</span><b>${N(val(D[D.length - 1]))}</b><small>${lbl[1]}</small></div>`;
-  const W = Math.round(Math.max(300, Math.min(1100, (body.clientWidth || 640) - 34))), H = W < 500 ? 180 : 220, L = 30, R = 12, T = 14, B = 24;
-  const max = Math.max(4, ...D.map(val)), step = Math.ceil(max / 4), top = step * 4;
-  const gap = (W - L - R) / D.length, x = i => L + gap * (i + .5), y = v => T + (H - T - B) * (1 - v / top), y0 = y(0);
-  const grid = [0, 1, 2, 3, 4].map(k => `<line x1="${L}" x2="${W - R}" y1="${y(k * step)}" y2="${y(k * step)}" stroke="var(--border)" stroke-width="1" ${k ? 'stroke-dasharray="2 4"' : ''}/><text x="${L - 6}" y="${y(k * step) + 4}" text-anchor="end" font-size="10.5" fill="var(--fg-3)">${k * step}</text>`).join('');
-  const every = Math.ceil(D.length / (W < 500 ? 5 : 10));
-  const xl = D.map((d, i) => i % every && i !== D.length - 1 ? '' : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--fg-3)">${fmtDate(d.date).slice(0, 5)}</text>`).join('');
-  const sw = Math.max(2, Math.min(4, gap * .14)), rr = Math.max(3.2, Math.min(5.5, gap * .2)), del = Math.min(55, 900 / D.length);
-  const pops = D.map((d, i) => { const v = val(d), hi = d === best || i === D.length - 1, c = hi ? 'var(--accent)' : 'var(--fg-3)';
-    return `<g class="an-pop${hi ? ' hi' : ''}" style="--d:${Math.round(i * del)}ms" data-i="${i}">
-      <rect class="an-stem" x="${x(i) - sw / 2}" y="${y(v)}" width="${sw}" height="${Math.max(0, y0 - y(v))}" rx="${sw / 2}" fill="${hi ? 'url(#an-g)' : c}" opacity="${hi ? 1 : .45}"/>
-      <circle class="an-head" cx="${x(i)}" cy="${y(v)}" r="${rr}" fill="${v ? c : 'var(--bg-1)'}" stroke="${c}" stroke-width="${v ? 0 : 1.5}"/></g>`; }).join('');
-  cw.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${lbl[0]} pe zile"><defs><linearGradient id="an-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".25"/></linearGradient></defs>
-    ${grid}${xl}<line x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}" class="an-avg" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>
-    ${pops}<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="an-hit"/></svg><div class="an-tip" id="an-tip"></div>`;
-  if (!anReduce()) { const svg = cw.querySelector('svg'); svg.classList.add('an-play'); sum.querySelectorAll('.an-big b, .an-mini b').forEach((el, i) => setTimeout(() => anCount(el, 900), i * 80)); }
-  const svg = cw.querySelector('svg'), hit = cw.querySelector('#an-hit'), tip = cw.querySelector('#an-tip'); let cur = -1;
-  const move = ev => { const r = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W;
-    const i = Math.max(0, Math.min(D.length - 1, Math.floor((px - L) / gap))), d = D[i], sx = r.width / W;
-    if (i !== cur) { svg.querySelectorAll('.an-pop').forEach(g => g.classList.toggle('hov', +g.dataset.i === i)); cur = i; }
-    tip.innerHTML = `${fmtDate(d.date)}<br><b>${N(d.visits)}</b> vizite · ${N(d.views)} pagini`; tip.style.left = x(i) * sx + 'px'; tip.style.top = y(val(d)) * sx - 6 + 'px'; tip.style.opacity = 1; };
-  const out = () => { tip.style.opacity = 0; svg.querySelectorAll('.an-pop.hov').forEach(g => g.classList.remove('hov')); cur = -1; };
-  hit.addEventListener('mousemove', move); hit.addEventListener('touchmove', move, { passive: true }); hit.addEventListener('touchstart', move, { passive: true });
-  hit.addEventListener('mouseleave', out); hit.addEventListener('touchend', () => setTimeout(out, 1500));
+function stChart(root, S, m) {
+  const box = root.querySelector('#st-chart'); if (!box) return;
+  const D = S.D, max = Math.max(1, ...D.map(d => d[m])), few = D.length <= 12, every = Math.ceil(D.length / (box.clientWidth < 420 ? 5 : 8));
+  const when = d => d.from === d.to ? stDay(d.from) : stDay(d.from) + ' – ' + stDay(d.to), what = d => m === 'views' ? stDe(d.views, 'pagină', 'pagini') : stDe(d.visits, 'vizită', 'vizite');
+  box.innerHTML = `<div class="st-bars${few ? '' : ' st-dz'}" role="list">${D.map((d, i) => `<div class="st-b" role="listitem" tabindex="0" data-i="${i}" aria-label="${when(d)}: ${what(d)}"><span class="st-c">${few ? `<em>${stN(d[m])}</em>` : ''}<i class="${d[m] ? '' : 'z'}" style="height:${d[m] ? Math.max(3, d[m] / max * 100) : 0}%"></i></span><small>${few ? (box.clientWidth < 420 && D.length > 6 && (D.length - 1 - i) % 2 ? '' : stDay(d.from)) : (i % every ? '' : stDay(d.from))}</small></div>`).join('')}</div><div class="st-tip" aria-hidden="true"></div>`;
+  const tip = box.querySelector('.st-tip'), hide = () => { tip.style.opacity = 0; };
+  const show = el => { const d = D[+el.dataset.i]; tip.innerHTML = `${when(d)}<b>${stDe(d.visits, 'vizită', 'vizite')} · ${stDe(d.views, 'pagină', 'pagini')}</b>`;
+    const w = tip.offsetWidth / 2, x = el.offsetLeft + el.offsetWidth / 2; tip.style.left = Math.max(w, Math.min(box.clientWidth - w, x)) + 'px'; tip.style.opacity = 1; };
+  box.querySelectorAll('.st-b').forEach(el => { el.addEventListener('pointerenter', () => show(el)); el.addEventListener('click', () => show(el)); el.addEventListener('focus', () => show(el)); el.addEventListener('blur', hide); });
+  box.onpointerleave = hide;
 }
 async function loadAnalytics() {
   const body = qs('#an-body'); if (!body || anBusy || !getAuth()) return; anBusy = true;
   const days = +qs('#an-days').value, ro = qs('#an-ro').value === '1'; try { localStorage.setItem('yca_an_ro', ro ? '1' : '0'); } catch {}
-  const I = { users: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>',
-    eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>', layers: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
-    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/>' };
-  const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-  const N = n => Number(n || 0).toLocaleString('ro-RO');
+  body.classList.add('st-wait');
   try {
     const a = await clApi('/analytics?days=' + days + (ro ? '&ro=1' : ''));
     if (ro && a.configured && a.ro === undefined) toast('Pentru filtrul „Doar din România” actualizează serverul la v11.7', 'warn');
     if (!a.configured) { body.innerHTML = '<div class="cm-hint">Conectează Cloudflare din <b>Setări → Statistici site</b> ca să vezi aici câți oameni intră pe site, ce pagini citesc și de unde vin.</div>'; return; }
     const since = Math.max(Date.parse(a.since || 0) || 0, days ? Date.now() - days * 864e5 : 0);
-    const qn = (quotes || []).filter(q => q.createdAt >= since), offers = qn.filter(q => q.kind !== 'contact').length, msgs = qn.length - offers;
-    const leads = offers + msgs, conv = a.visits ? leads / a.visits * 100 : 0, ppv = a.visits ? a.views / a.visits : 0;
-    const pct = (x, t) => t ? Math.round(x / t * 100) + '%' : '—';
-    const kpis = `<div class="an-kpis">
-      <div class="an-kpi"><div class="an-kpi-l">${ic('users')}Vizite</div><div class="an-kpi-v">${N(a.visits)}</div><div class="an-kpi-s">persoane care au intrat pe site</div></div>
-      <div class="an-kpi"><div class="an-kpi-l">${ic('eye')}Pagini văzute</div><div class="an-kpi-v">${N(a.views)}</div><div class="an-kpi-s">în total</div></div>
-      <div class="an-kpi"><div class="an-kpi-l">${ic('layers')}Pagini / vizită</div><div class="an-kpi-v">${ppv.toFixed(1).replace('.', ',')}</div><div class="an-kpi-s">cât de mult citesc</div></div>
-      <div class="an-kpi"><div class="an-kpi-l">${ic('inbox')}Cereri primite</div><div class="an-kpi-v">${N(leads)}</div><div class="an-kpi-s">${offers} ${offers === 1 ? 'ofertă' : 'oferte'} · ${msgs} ${msgs === 1 ? 'mesaj' : 'mesaje'} · ${conv.toFixed(1).replace('.', ',')}% din vizite</div></div></div>`;
-    // grafic: „lollipop” pe zile (ca în exemplul video) — tije care cresc din bază, una după alta; comutator Vizite / Pagini
-    let chart;
-    const D = (() => {   // și zilele fără vizite, cu zero (Cloudflare nu trimite zilele goale)
-      const got = new Map((a.daily || []).map(d => [d.date, d])); if (!got.size) return [];
-      const first = [...got.keys()].sort()[0], end = new Date().toISOString().slice(0, 10), out = [];
-      const start = days ? new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10) : first;
-      for (let t = new Date((start < first && !days ? first : start) + 'T12:00:00Z'); t.toISOString().slice(0, 10) <= end; t.setUTCDate(t.getUTCDate() + 1)) {
-        const k = t.toISOString().slice(0, 10); out.push(got.get(k) || { date: k, views: 0, visits: 0 }); }
-      return out; })();
-    if (D.length < 2) chart = `<div class="an-empty">Graficul pe zile apare de mâine,<br>după prima zi întreagă de date.</div>`;
-    else chart = `<div class="an-sumrow" id="an-sum"></div><div class="an-chartwrap" id="an-cw"></div>`;
-    // drumul spre ofertă
-    const calc = (a.pages || []).find(p => p.name === '/calculator-pret.html'), calcV = calc ? (calc.visits || calc.views) : 0;
-    const funnel = `<div class="an-funnel">
-      <div class="an-step"><b>${N(a.visits)}</b><span>au intrat pe site</span><small>100%</small></div>
-      <div class="an-step"><b>${N(calcV)}</b><span>au deschis calculatorul</span><small>${pct(calcV, a.visits)} din vizite</small></div>
-      <div class="an-step"><b>${N(offers)}</b><span>au cerut ofertă</span><small>${pct(offers, calcV || a.visits)} din ${calcV ? 'cei de la calculator' : 'vizite'}</small></div></div>`;
-    // liste
-    const tot = rows => rows.reduce((s, r) => s + (r.visits || r.views || 0), 0) || 1;
-    const lst = (rows, nameFn, icFn) => { const t = tot(rows), m = Math.max(1, ...rows.map(r => r.visits || r.views || 0));
-      return rows.length ? rows.slice(0, 6).map(r => { const v = r.visits || r.views || 0;
-        return `<div class="an-li"><span class="ic">${icFn(r.name)}</span><span class="nm" title="${escapeHtml(r.name || '')}">${escapeHtml(nameFn(r.name))}</span><b>${N(v)}</b><em>${Math.round(v / t * 100)}%</em><span class="tr"><i style="width:${v / m * 100}%"></i></span></div>`; }).join('')
-        : '<div class="cm-hint">Încă nu sunt date.</div>'; };
-    const src = n => !n ? 'Direct (link, WhatsApp, aplicații)' : /google\./.test(n) ? 'Google' : /facebook\.com$/.test(n) ? 'Facebook' : /instagram\.com$/.test(n) ? 'Instagram' : /^(www\.)?supraveghere24h\.ro$/.test(n) ? 'Din site (navigare între pagini)' : n.replace(/^www\./, '');
-    const srcIc = n => !n ? '🔗' : /google\./.test(n) ? '🔍' : /facebook|instagram/.test(n) ? '💬' : /supraveghere24h/.test(n) ? '↪︎' : '🌐';
+    const qn = (quotes || []).filter(q => q.createdAt >= since), offers = qn.filter(q => q.kind !== 'contact').length, msgs = qn.length - offers, leads = qn.length;
+    const per = days ? (days === 1 ? 'în ultimele 24 de ore' : `în ultimele ${days} de zile`).replace('7 de zile', '7 zile') : 'de la lansare (1 nov.)';
+    // Cloudflare trimite la perioade lungi un eșantion înmulțit cu 10: cifrele sunt estimări
+    const nums = [a.visits, a.views, ...(a.daily || []).flatMap(d => [d.visits, d.views])].filter(Boolean), approx = nums.length > 3 && nums.every(n => n % 10 === 0);
+    const S = stSeries(a, days), chart = S.D.length > 1;
+    let m = 'visits'; try { m = localStorage.getItem('yca_an_m') === 'views' ? 'views' : 'visits'; } catch {}
+    const cap = () => (m === 'views' ? 'pagini văzute ' : 'vizite pe site ') + per;
+    const hero = `<div class="st-hero${chart ? '' : ' st-flat'}"><div class="st-hh"><div><b class="st-big" id="st-big"></b><span id="st-cap"></span></div>
+      <div class="st-sw" role="group" aria-label="Ce arată graficul"><button type="button" data-m="visits">Vizite</button><button type="button" data-m="views">Pagini</button></div></div>
+      ${chart ? `<div class="st-chart" id="st-chart"></div><div class="st-un">${S.week ? 'Pe săptămâni' : 'Pe zile'}</div>` : ''}</div>`;
+    const tile = (ic, n, t, d, cls = '', tag = 'div') => `<${tag} ${tag === 'button' ? 'type="button" id="st-leads"' : ''} class="hm-t ${cls}"><span class="hm-r">${stIc(ic)}<b>${n}</b></span><span class="hm-l"><strong>${t}</strong><small>${d}</small></span></${tag}>`;
+    const tiles = tile('inbox', stN(leads), 'Cereri primite', leads ? `${stDe(offers, 'ofertă', 'oferte')}, ${stDe(msgs, 'mesaj', 'mesaje')}` : 'nicio cerere în perioada asta', leads ? 'hot' : '', 'button')
+      + tile('eye', '', '', '', 'st-alt') + tile('layers', a.visits ? (a.views / a.visits).toFixed(1).replace('.', ',') : '0', 'Pagini pe vizită', 'cât citește un vizitator');
+    // liste cu bare, o singură culoare
+    const list = (rows, unit) => { const mx = Math.max(1, ...rows.map(r => r.v)), t = rows.reduce((x, r) => x + r.v, 0) || 1;
+      return rows.length ? `<div class="st-list">${rows.slice(0, 6).map(r => `<div class="st-li"><span title="${escapeHtml(r.n)}">${escapeHtml(r.n)}</span><b>${stN(r.v)}</b>${unit === '%' ? `<em>${Math.round(r.v / t * 100)}%</em>` : ''}<i><u style="width:${r.v / mx * 100}%"></u></i></div>`).join('')}</div>` : '<p class="st-no">Încă nu sunt date.</p>'; };
+    const merge = rows => { const o = new Map(); rows.forEach(r => o.set(r.n, (o.get(r.n) || 0) + r.v)); return [...o].map(([n, v]) => ({ n, v })).filter(r => r.v).sort((x, y) => y.v - x.v); };
+    const src = n => !n ? 'Direct: link, WhatsApp, aplicații' : /google\./.test(n) ? 'Google' : /facebook\.com$/.test(n) ? 'Facebook' : /instagram\.com$/.test(n) ? 'Instagram' : /bing\.com$/.test(n) ? 'Bing' : n.replace(/^www\./, '');
+    const refs = merge((a.refs || []).filter(r => !/(^|\.)supraveghere24h\.ro$/.test(r.name || '')).map(r => ({ n: src(r.name), v: r.visits || 0 })));   // navigarea din site nu e o sursă
     let dn = null; try { dn = new Intl.DisplayNames(['ro'], { type: 'region' }); } catch {}
-    const cName = c => !c ? 'Necunoscut' : (/^[A-Z]{2}$/.test(c) && dn ? dn.of(c) : c);
-    const flag = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🌍';
-    const pages = (a.pages || []).map(p => ({ ...p, visits: p.views }));
-    const DEVC = { mobile: ['Telefon', 'var(--blue)'], desktop: ['Calculator', '#F5A100'], tablet: ['Tabletă', 'var(--fg-3)'] };
-    const dv = a.devices || [], dt = tot(dv);
-    const dev = dv.length ? `<div class="an-seg">${dv.map(d => `<i style="width:${(d.visits || 0) / dt * 100}%;background:${(DEVC[d.name] || [0, 'var(--border)'])[1]}"></i>`).join('')}</div>
-      <div class="an-legend">${dv.map(d => `<div><s style="background:${(DEVC[d.name] || [0, 'var(--border)'])[1]}"></s>${escapeHtml((DEVC[d.name] || [d.name || 'Altul'])[0])}<b>${N(d.visits)} · ${Math.round((d.visits || 0) / dt * 100)}%</b></div>`).join('')}</div>` : '<div class="cm-hint">Încă nu sunt date.</div>';
-    const per = days ? (days === 1 ? 'ultimele 24 de ore' : `ultimele ${days} zile`) : 'de la lansare';
-    body.innerHTML = kpis + `<div class="an-card"><h4>Pe zile <span class="an-sw" id="an-sw"><button type="button" data-m="visits" class="on">Vizite</button><button type="button" data-m="views">Pagini</button><i></i></span><span>${per}</span></h4>${chart}</div>
-      <div class="an-grid"><div class="an-card"><h4>Drumul spre ofertă</h4>${funnel}</div><div class="an-card"><h4>Dispozitive</h4>${dev}</div></div>
-      <div class="an-grid an-grid3"><div class="an-card"><h4>Pagini citite</h4>${lst(pages, anPage, () => '📄')}</div><div class="an-card"><h4>De unde vin</h4>${lst(a.refs || [], src, srcIc)}</div>
-      <div class="an-card"><h4>Țări</h4>${lst(a.countries || [], cName, flag)}</div></div>
-      <div class="an-foot">Date din Cloudflare Web Analytics, actualizate la 10 minute, fără roboți. Se numără de la lansarea site-ului (${new Date(a.since || Date.now()).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}).</div>`;
-    if (D.length >= 2) { let m = 'visits'; try { m = localStorage.getItem('yca_an_m') === 'views' ? 'views' : 'visits'; } catch {}
-      anChart(body, D, m);
-      body.querySelectorAll('#an-sw button').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.addEventListener('click', () => { body.querySelectorAll('#an-sw button').forEach(x => x.classList.toggle('on', x === b)); try { localStorage.setItem('yca_an_m', b.dataset.m); } catch {} anChart(body, D, b.dataset.m); }); }); }
-    anAnimate(body);
+    const ctry = merge((a.countries || []).map(c => ({ n: !c.name ? 'Necunoscută' : /^[A-Z]{2}$/.test(c.name) && dn ? dn.of(c.name) : c.name, v: c.visits || 0 })));
+    const fr = (a.countries || []).filter(c => c.name !== 'RO'), frV = fr.reduce((t, c) => t + c.visits, 0), frP = fr.reduce((t, c) => t + c.views, 0);
+    const bots = !ro && frV > a.visits * .2 && frP < frV * 1.5;
+    const devs = merge((a.devices || []).map(d => ({ n: { mobile: 'Telefon', desktop: 'Calculator', tablet: 'Tabletă' }[d.name] || 'Altul', v: d.visits || 0 })));
+    const pages = merge((a.pages || []).map(p => ({ n: anPage(p.name), v: p.views || 0 })));
+    const calc = (a.pages || []).filter(p => p.name === '/calculator-pret.html').reduce((t, p) => t + p.views, 0);
+    const way = [[a.visits, 'Vizite pe site'], [calc, 'Deschideri ale calculatorului de preț'], [offers, 'Oferte cerute']], wm = Math.max(1, ...way.map(w => w[0]));
+    const card = (t, d, h) => `<section class="st-card"><h3>${t}</h3>${d ? `<p>${d}</p>` : ''}${h}</section>`;
+    body.innerHTML = `<div class="st-top">${hero}<div class="st-side">${tiles}</div></div>
+      <div class="st-g2">${card('Drumul spre ofertă', '', `<div class="st-way">${way.map(([v, n]) => `<div><b>${stN(v)}</b><span>${n}</span><i><u style="width:${v / wm * 100}%"></u></i></div>`).join('')}</div>`)}${card('Cele mai citite pagini', '', list(pages))}</div>
+      <div class="st-g3">${card('De unde vin', '', list(refs, '%'))}${card('Ce folosesc', '', list(devs, '%'))}${card('Țări', '', (ro ? '<p class="st-no">Se numără doar vizitele din România.</p>' : list(ctry, '%')) + (bots ? `<div class="st-bot"><span>${stDe(frV, 'vizită din afara țării a', 'vizite din afara țării au')} citit doar câte o pagină. Cel mai probabil sunt roboți.</span><button type="button" id="st-ro">Arată doar România</button></div>` : ''))}</div>
+      <p class="st-foot">${approx ? 'Pe perioade lungi, Cloudflare estimează cifrele dintr-un eșantion, din 10 în 10. O zi sau o săptămână cu zero poate să fi avut totuși câțiva vizitatori. ' : ''}Se actualizează la 10 minute. Vizitele tale din aplicație nu se numără.</p>`;
+    const draw = () => { qs('#st-big').textContent = stN(a[m]); qs('#st-cap').textContent = (approx ? 'aprox. · ' : '') + cap(); body.querySelectorAll('.st-sw button').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); 
+      const alt = body.querySelector('.st-alt'), v = m === 'views'; alt.querySelector('b').textContent = stN(v ? a.visits : a.views); alt.querySelector('strong').textContent = v ? 'Vizite' : 'Pagini văzute'; alt.querySelector('small').textContent = v ? 'pe site' : 'în total';
+      stChart(body, S, m); };
+    draw();
+    body.querySelectorAll('.st-sw button').forEach(b => b.addEventListener('click', () => { m = b.dataset.m; try { localStorage.setItem('yca_an_m', m); } catch {} draw(); }));
+    qs('#st-leads').addEventListener('click', () => goTab('quotes'));
+    const rb = qs('#st-ro'); if (rb) rb.addEventListener('click', () => { qs('#an-ro').value = '1'; loadAnalytics(); });
   } catch (e) { body.innerHTML = `<div class="cm-hint">${escapeHtml(/HTTP 40[45]|Operație/.test(e.message) ? 'Serverul nu are încă statisticile — actualizează serverul' : e.message)}</div>`; }
-  finally { anBusy = false; }
+  finally { anBusy = false; body.classList.remove('st-wait'); }
 }
 qs('#an-days').addEventListener('change', loadAnalytics);
 try { qs('#an-ro').value = localStorage.getItem('yca_an_ro') === '0' ? '0' : '1'; } catch {}
@@ -10622,6 +10526,39 @@ html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none
 .cr-st{border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
 .cr-st.ok{background:var(--ok-dim);color:var(--st-ok,#1D5A3D)}.cr-st.bad{background:var(--err-dim);color:var(--st-bad,#8E1B14)}.cr-st.warn{background:var(--warn-dim);color:var(--st-warn,#6B4700)}.cr-st.wait{background:var(--bg-3);color:var(--fg-2)}
 .cr-h{margin:24px 4px 10px;font-size:16px;font-weight:800;color:var(--fg)}
+/* Statistici site */
+#an-body{transition:opacity .2s}#an-body.st-wait{opacity:.5}
+.st-top{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px}
+.st-side{display:grid;gap:10px}.st-side .hm-t{min-height:112px;text-align:left;font-family:var(--sans)}.st-side button.hm-t{cursor:pointer}
+.st-side button.hm-t:focus-visible,.st-sw button:focus-visible,.st-bot button:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
+.st-hero{background:#0B5FA5;color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.st-hh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+.st-big{display:block;font-size:52px;line-height:1;font-weight:800;letter-spacing:-.03em}.st-hh span{display:block;margin-top:6px;font-size:15px;font-weight:600;color:#D6E9F9}
+.st-sw{display:flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.16)}
+.st-sw button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:none;color:#fff;font:700 14px/1 var(--sans);cursor:pointer}.st-sw button.on{background:#fff;color:#0B4A82}
+.st-chart{position:relative;flex:1;min-height:210px;display:flex}
+.st-bars{flex:1;display:flex;align-items:stretch;min-width:0}
+.st-b{flex:1 1 0;min-width:0;display:flex;flex-direction:column;outline:0;cursor:default}
+.st-c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid rgba(255,255,255,.4);padding-top:24px}
+.st-c em{font-style:normal;font-size:14px;font-weight:700;line-height:1;margin-bottom:6px}
+.st-c i{display:block;width:calc(100% - 2px);max-width:44px;border-radius:4px 4px 0 0;background:#fff;opacity:.9;flex-shrink:1}
+.st-b small{height:18px;margin-top:7px;font-size:12px;line-height:18px;font-weight:600;color:#D6E9F9;white-space:nowrap;align-self:center;width:0;display:flex;justify-content:center}
+.st-dz .st-b:first-child small{justify-content:flex-start;align-self:flex-start}.st-dz .st-b:last-child small{justify-content:flex-end;align-self:flex-end}.st-b:hover i,.st-b:focus i{background:#FFC95C;opacity:1}.st-b:focus-visible .st-c{box-shadow:0 0 0 2px #FFC95C inset;border-radius:6px}
+.st-tip{position:absolute;top:-34px;transform:translateX(-50%);background:#10233A;color:#D6E9F9;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}.st-tip b{display:block;color:#fff;font-weight:700}
+.st-un{font-size:13px;font-weight:600;color:#D6E9F9;margin-top:-8px}
+.st-g2,.st-g3{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.st-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.st-card{background:var(--bg-1);border-radius:24px;padding:18px;min-width:0}.st-card h3{margin:0 0 12px;font-size:17px;font-weight:800;color:var(--fg)}
+.st-li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:8px 0;font-size:15px;color:var(--fg)}
+.st-li:has(em){grid-template-columns:minmax(0,1fr) auto 42px}
+.st-li span{overflow-wrap:anywhere;font-weight:600}.st-li b{font-weight:800;font-variant-numeric:tabular-nums}.st-li em{font-style:normal;font-size:14px;color:var(--fg-2);text-align:right;font-variant-numeric:tabular-nums}
+.st-li i,.st-way i{grid-column:1/-1;display:block;height:8px;margin-top:6px;border-radius:4px;background:var(--bg-3)}.st-li u,.st-way u{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.st-way div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline;padding:10px 0;color:var(--fg)}.st-way b{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.02em}.st-way span{font-size:15px;font-weight:600;color:var(--fg-2)}
+.st-no{margin:0;font-size:15px;color:var(--fg-2)}
+.st-bot{margin-top:12px;padding:14px;border-radius:16px;background:var(--warn-dim);color:var(--st-warn,#6B4700);font-size:14px;line-height:1.45;font-weight:600}
+.st-bot button{display:block;margin-top:10px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--hm-act,#10233A);color:#fff;font:700 14px/1 var(--sans);cursor:pointer}
+.st-foot{margin:14px 4px 0;font-size:13px;line-height:1.5;color:var(--fg-2);max-width:75ch}
+@media(max-width:900px){.st-top,.st-g2,.st-g3{grid-template-columns:minmax(0,1fr)}.st-side{grid-template-columns:repeat(2,minmax(0,1fr))}.st-side .hm-t:first-child{grid-column:1/-1}}
+@media(max-width:600px){#panel-stats .cp-acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}#panel-stats .cp-acts select{width:100%!important;grid-column:auto!important;min-width:0;text-overflow:ellipsis}.st-hero{padding:16px}.st-big{font-size:44px}.st-c em{font-size:12.5px}}
 html[data-ui="placi"] .cl-search{min-height:48px;border-radius:14px;font-size:16px}
 html:not([data-ui="placi"]) .cl-chip[data-f="bad"]{display:none}
 @media(max-width:900px){.hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-cam{grid-row:auto;min-height:200px}}
