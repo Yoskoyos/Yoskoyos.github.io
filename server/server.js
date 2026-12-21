@@ -58,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.8;
+const VERSION_NUM    = 14.9;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1217,6 +1217,7 @@ function cleanClient(b, prev) {
     id: prev ? prev.id : newId(),
     kind: b.kind === 'pj' ? 'pj' : 'pf',
     ctype: b.ctype === undefined ? ((prev && prev.ctype) || '') : ['nou', 'ment'].includes(b.ctype) ? b.ctype : '',   // contract nou / mentenanță
+    ctrNo: b.ctrNo === undefined ? ((prev && prev.ctrNo) || '') : str(b.ctrNo, 20).trim(),   // numărul contractului
     name: str(b.name, 200).trim(), contact: str(b.contact, 200), code: str(b.code, 40),
     regCom: str(b.regCom, 40), phone: str(b.phone, 60), email: str(b.email, 200),
     address: str(b.address, 400), notes: str(b.notes, 4000),

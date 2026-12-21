@@ -3256,6 +3256,7 @@ html,body{overflow-x:hidden}
       <div class="modal-x" id="cm-x" role="button" aria-label="Închide">✕</div>
     </div>
     <div class="modal-body">
+      <div class="fg"><label for="cm-ctrno">Nr. contract</label><input type="text" id="cm-ctrno" maxlength="20" autocomplete="off"></div>
       <div class="fg"><label for="cm-ctype">Contract</label><select id="cm-ctype"><option value="">Nu e ales</option><option value="nou">Contract nou (montăm noi sistemul)</option><option value="ment">Contract de mentenanță (are deja camere)</option></select></div>
       <div class="cm-sec">Date client</div>
       <div class="f2">
@@ -5090,7 +5091,7 @@ async function loadClients(force) {
   if (clients && !force) return renderClients();
   const list = qs('#cl-list');
   if (!clients) list.innerHTML = '<div class="cl-empty">Se încarcă…</div>'; else renderClients();   // ce știm deja apare imediat
-  try { clients = (await clApi('/clients')).clients || []; renderClients(); }
+  try { clients = (await clApi('/clients')).clients || []; renderClients(); clPushLocal(); }
   catch (e) { list.innerHTML = `<div class="cl-empty">${escapeHtml(e.message)}</div>`; qs('#cl-sum').textContent = ''; }
 }
 
@@ -5127,7 +5128,19 @@ function nvrsState(L) {
   return { r: 2, cls: 'ok', txt: 'În regulă' };
 }
 const nvrsTxt = L => { const c = L.reduce((t, n) => t + nvrCams(n), 0); return [L.length > 1 ? roN(L.length, 'NVR', 'NVR-uri') : '', c ? roN(c, 'cameră', 'camere') : ''].filter(Boolean).join(', '); };
+// pătratul din stânga: numărul contractului; gol = se scrie direct aici
+function nrTile(c, nm) {
+  const n = clCtrNo(c); if (n) return `<span class="cr-av nr${n.length > 4 ? ' lg' : ''}"><small>Ctr.</small>${escapeHtml(n)}</span>`;
+  return roleEdit('clients') ? `<button type="button" class="cr-av cr-nr" aria-label="Scrie numărul contractului pentru ${escapeHtml(nm.t)}"><small>Nr. ctr.</small>+</button>` : `<span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span>`;
+}
+function nrEdit(btn, c) {
+  const i = document.createElement('input'); i.className = 'cr-av cr-in'; i.maxLength = 20; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Numărul contractului');
+  let done = false; const end = async ok => { if (done) return; done = true; const v = i.value.trim(); if (ok && v) await clPatch(c, { ctrNo: v }); renderClients(); };
+  i.addEventListener('click', e => e.stopPropagation()); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); }); i.addEventListener('blur', () => end(true));
+  btn.replaceWith(i); i.focus();
+}
 function renderClientsNew(list, q) {
+  if (list.querySelector('.cr-in') && document.activeElement === list.querySelector('.cr-in')) return;   // nu redesenăm lista cât scrii
   if (clOpenId) renderClPage();
   const all = clients.map(c => { const L = clNvrs(c), nm = clNice(c.name); return { c, L, nm, st: nvrsState(L) }; });
   const used = new Set(all.flatMap(x => x.L.map(n => n.id)));
@@ -5135,16 +5148,16 @@ function renderClientsNew(list, q) {
   let rows = all, free = roleCan('nvr') ? nvrs.filter(n => !used.has(n.id)).map(n => ({ n, L: [n], nm: { t: n.name }, st: nvrsState([n]) })) : [];
   const chip = document.querySelector('.cl-chip[data-f="bad"]'), nBad = [...rows, ...free].filter(x => rank(x) < 2).length; if (chip) chip.textContent = nBad ? `Cu probleme (${nBad})` : 'Cu probleme';
   if (clFilter === 'bad') { rows = rows.filter(x => rank(x) < 2); free = free.filter(x => rank(x) < 2); }
-  if (q) { const pq = clPlain(q); rows = rows.filter(({ c, L }) => clPlain([c.name, c.contact, c.phone, c.email, c.address, c.code, c.equip && c.equip.nvr, c.equip && c.equip.supplier, c.notes, ...L.map(n => n.name)].join(' ')).includes(pq)); free = free.filter(x => clPlain(x.n.name + ' ' + (x.n.loc || x.n.location || '')).includes(pq)); }
+  if (q) { const pq = clPlain(q); rows = rows.filter(({ c, L }) => clPlain([clCtrNo(c), c.name, c.contact, c.phone, c.email, c.address, c.code, c.equip && c.equip.nvr, c.equip && c.equip.supplier, c.notes, ...L.map(n => n.name)].join(' ')).includes(pq)); free = free.filter(x => clPlain(x.n.name + ' ' + (x.n.loc || x.n.location || '')).includes(pq)); }
   rows.sort(cmp); free.sort(cmp);
   if (!rows.length && !free.length) { list.innerHTML = `<div class="cl-empty">${!clients.length ? 'Niciun client încă. Apasă <b>Adaugă client</b>.' : clFilter === 'bad' && !q ? 'Toate locațiile merg.' : 'Niciun client găsit.'}</div>`; return; }
   const pill = st => st ? `<span class="cr-st ${st.cls}">${escapeHtml(st.txt)}</span>` : '';
-  const row = (attr, nm, sub, st) => `<div class="cr" role="button" tabindex="0" ${attr}><span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span><div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}${/data-cid/.test(attr) && roleEdit('clients') ? `<button type="button" class="cr-ed" aria-label="Editează ${escapeHtml(nm.t)}">Editează</button>` : ''}</div>`;
+  const row = (attr, nm, sub, st, av) => `<div class="cr" role="button" tabindex="0" ${attr}>${av || `<span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span>`}<div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}${/data-cid/.test(attr) && roleEdit('clients') ? `<button type="button" class="cr-ed" aria-label="Editează ${escapeHtml(nm.t)}">Editează</button>` : ''}</div>`;
   list.innerHTML = (rows.length ? `<div class="cr-list">${rows.map(({ c, L, nm, st }) => row(`data-cid="${escapeHtml(c.id)}" title="${escapeHtml(c.name)}"`, nm, [
       clType(c) === 'ment' ? 'Mentenanță' : '',
       L.length ? escapeHtml(nvrsTxt(L)) : nm.isAs ? 'Asociație' : c.kind === 'pj' ? 'Firmă' : 'Persoană fizică',
       c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a>` : '',
-      ].filter(Boolean).join(' · ') + (c.sub && c.sub.active && +c.sub.amount ? `<span class="cr-p"> · ${fmtLei(+c.sub.amount)}/lună</span>` : ''), st)).join('')}</div>` : '')
+      ].filter(Boolean).join(' · ') + (c.sub && c.sub.active && +c.sub.amount ? `<span class="cr-p"> · ${fmtLei(+c.sub.amount)}/lună</span>` : ''), st, nrTile(c, nm))).join('')}</div>` : '')
     + (free.length ? `<h3 class="cr-h">Locații fără fișă de client</h3><div class="cr-list">${free.map(x => row(`data-fnid="${x.n.id}"`, x.nm, escapeHtml(nvrsTxt(x.L) || 'NVR'), x.st)).join('')}</div>` : '');
   list.querySelectorAll('[data-fnid]').forEach(el => { const go = () => { goTab('dashboard'); focusNvr(parseInt(el.dataset.fnid)); }; el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
 }
@@ -5171,7 +5184,7 @@ function renderClPage() {
   const acc = myRole() !== 'admin' ? '' : card('Contul lui în aplicație', us.length ? `<div class="cpg-nv">${us.map(u => `<button type="button" data-us="${H(u.username)}"><span><b>${H(u.name || u.username)}</b><small>${H(u.username)} · ${u.act && u.act.lastSeen ? 'văzut ' + H(fmtAgo(u.act.lastSeen)) : 'nu s-a logat încă'}</small></span>${pill(u.disabled ? { cls: 'bad', txt: 'Oprit' } : { cls: 'ok', txt: 'Activ' })}</button>`).join('')}</div>`
     : `<p class="st-no">Nu are cont. Cu un cont își vede singur camerele, de pe telefon.</p>${L.length ? '<button type="button" class="cpg-b" data-a="acc">Fă-i cont</button>' : '<p class="st-no">Leagă întâi un NVR de client.</p>'}`);
   el.innerHTML = `<button type="button" class="cpg-back" data-a="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Toți clienții</button>
-    <div class="cpg-h"><div><h2>${H(nm.t)}</h2><p>${s.active && +s.amount ? `<b>${fmtLei(+s.amount)}</b> pe lună${s.start ? ', din ' + ymLabel(s.start) : ''}` : 'Fără abonament'}${clType(c) ? `<br>${CT_NAME[clType(c)]}` : ''}</p></div>${pill(st)}</div>
+    <div class="cpg-h"><div><h2>${H(nm.t)}</h2><p>${s.active && +s.amount ? `<b>${fmtLei(+s.amount)}</b> pe lună${s.start ? ', din ' + ymLabel(s.start) : ''}` : 'Fără abonament'}${clType(c) || clCtrNo(c) ? `<br>${[CT_NAME[clType(c)] || 'Contract', clCtrNo(c) ? 'nr. ' + H(clCtrNo(c)) : ''].filter(Boolean).join(' ')}` : ''}</p></div>${pill(st)}</div>
     <div class="cpg-acts">${ed ? '<button type="button" class="cpg-b pri" data-a="edit">Editează</button>' : ''}${tel ? `<a class="cpg-b" href="tel:${H(tel)}">Sună</a>` : ''}${mob ? `<a class="cpg-b" href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${okMail ? `<a class="cpg-b" href="mailto:${H(c.email)}">E-mail</a>` : ''}${ed ? '<button type="button" class="cpg-b del" data-a="del">Șterge clientul</button>' : ''}</div>
     <div class="cpg-g">${cams}${data}${docs}${acc}</div><div id="cpg-cams"></div>`;
   if (clCams) clShowCams(L);
@@ -5420,7 +5433,7 @@ function openClientModal(c, ctype) {
   cmDraft = c ? JSON.parse(JSON.stringify(c)) : { id: null, kind: ctype ? 'pj' : 'pf', name: '', equip: {}, sub: { active: false, paid: {} }, contracts: [] };
   cmDraft.sub = cmDraft.sub || { paid: {} }; cmDraft.sub.paid = cmDraft.sub.paid || {}; cmDraft.equip = cmDraft.equip || {};
   const e = cmDraft.equip, s = cmDraft.sub;
-  qs('#cm-title').textContent = c ? c.name : 'Client nou'; qs('#cm-ctype').value = c ? clType(c) : ctype || ''; cmTypeUi(); qs('#client-modal').toggleAttribute('data-new', !c);
+  qs('#cm-title').textContent = c ? c.name : 'Client nou'; qs('#cm-ctrno').value = c ? clCtrNo(c) : ''; qs('#cm-ctype').value = c ? clType(c) : ctype || ''; cmTypeUi(); qs('#client-modal').toggleAttribute('data-new', !c);
   qs('#cm-kind').value = cmDraft.kind || 'pf';
   const set = (id, v) => { qs(id).value = v == null ? '' : v; };
   set('#cm-name', cmDraft.name); set('#cm-code', cmDraft.code); set('#cm-contact', cmDraft.contact); set('#cm-regcom', cmDraft.regCom);
@@ -5443,7 +5456,7 @@ function closeClientModal() { qs('#client-modal').classList.add('hidden'); cmDra
 function cmCollect() {
   const v = id => qs(id).value.trim();
   return {
-    kind: qs('#cm-kind').value, ctype: qs('#cm-ctype').value, name: v('#cm-name'), code: v('#cm-code'), contact: v('#cm-contact'), regCom: v('#cm-regcom'),
+    kind: qs('#cm-kind').value, ctype: qs('#cm-ctype').value, ctrNo: v('#cm-ctrno'), name: v('#cm-name'), code: v('#cm-code'), contact: v('#cm-contact'), regCom: v('#cm-regcom'),
     phone: v('#cm-phone'), email: v('#cm-email'), address: v('#cm-address'), notes: qs('#cm-notes').value,
     equip: { nvr: v('#cm-nvr'), cams: v('#cm-cams'), installDate: v('#cm-install'), warrantyUntil: v('#cm-warranty'), details: qs('#cm-equip').value, nvrId: qs('#cm-nvrlink').value,
              supplier: cmSupplierValue(), supplierInvoice: v('#cm-supinv'), purchaseDate: v('#cm-purchase') },
@@ -5459,7 +5472,7 @@ async function cmSave(quiet) {
     const r = cmDraft.id
       ? await clApi('/clients/' + encodeURIComponent(cmDraft.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       : await clApi('/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const saved = r.client; if (!saved.ctype) { lsSet('yca_ctype_' + saved.id, body.ctype); }
+    const saved = r.client; clKeepLocal(saved, body);
     clients = clients || [];
     const i = clients.findIndex(x => x.id === saved.id);
     if (i >= 0) clients[i] = saved; else clients.push(saved);
@@ -5505,6 +5518,7 @@ qs('#cl-list').addEventListener('click', e => {
   if (del) { e.stopPropagation(); const c = (clients || []).find(x => x.id === del.dataset.del); if (c) clDelete(c); return; }
   const card = e.target.closest('.cl-card, .cr[data-cid]'); if (!card) return;
   const c = (clients || []).find(x => x.id === card.dataset.cid); if (!c) return;
+  const nb = e.target.closest('.cr-nr'); if (nb) return nrEdit(nb, c);
   if (card.classList.contains('cr') && !e.target.closest('.cr-ed')) openClPage(c.id); else openClientModal(c);
 });
 qs('#cl-list').addEventListener('keydown', e => {
@@ -10009,7 +10023,7 @@ async function openCtrModal(cArg, qArg) {
   const qLift = cams.lift || 0, qExt = cams.ex || 0, qInt = Math.max(0, tot - qLift - qExt);
   const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
   const pres = String(c.contact || '').split(/\s+[—-]\s+/)[0];
-  const V = { NR: lsGet('yca_ctr_next', '105'), DATA: dd, LICENTA: lsGet('yca_ctr_lic', '') || '6310/T din 14.06.2022', ASOC: String(c.name || '').replace(/^asocia[tț]ia\s+de\s+proprietari\s*/i, ''),
+  const V = { NR: clCtrNo(c) || lsGet('yca_ctr_next', '105'), DATA: dd, LICENTA: lsGet('yca_ctr_lic', '') || '6310/T din 14.06.2022', ASOC: String(c.name || '').replace(/^asocia[tț]ia\s+de\s+proprietari\s*/i, ''),
     SEDIU: c.address || '', CIF: c.code || '', IBAN: '', BANCA: '', PRES: pres, HAG_NR: '', HAG_DATA: '', IMOBIL: (q && [q.customer.address, q.customer.city].filter(Boolean).join(', ')) || c.address || '',
     PRET: c.sub && c.sub.amount ? String(c.sub.amount) : (q ? String(q.pricing.total) : ''), EMAIL: c.email || '', VALOARE: '', AMPLASARE: '',
     M_NVR: (c.equip && c.equip.nvr) || 'HiLook NVR-108MH-C(E)', M_HDD: '', Q_HDD: '1', M_EXT: 'HiLook IPC-B140HA-LUC', Q_EXT: qExt ? String(qExt) : '',
@@ -10133,7 +10147,7 @@ async function genContract() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     if (val.LICENTA) lsSet('yca_ctr_lic', val.LICENTA);
-    if (/^\d+$/.test(val.NR)) lsSet('yca_ctr_next', String(+val.NR + 1));
+    ctrNoUsed(ctrClient, val.NR);
     if (ctrClient && ctrClient.id) try {   // îl păstrăm și în fișa clientului (de acolo se poate trimite spre semnare)
       const up = await clApi(`/clients/${encodeURIComponent(ctrClient.id)}/contracts?kind=contract&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       const i = (clients || []).findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts;
@@ -10160,9 +10174,27 @@ function askCtrType() { return new Promise(ok => { ctypeDone = ok; qs('#ctype-mo
 function ctypeEnd(v) { qs('#ctype-modal').classList.add('hidden'); const f = ctypeDone; ctypeDone = null; if (f) f(v); }
 qs('#ctype-modal').addEventListener('click', e => { const b = e.target.closest('[data-ct]'); if (b) ctypeEnd(b.dataset.ct); else if (e.target.id === 'ctype-modal' || e.target.id === 'ctype-x') ctypeEnd(''); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ctypeDone) ctypeEnd(''); });
+// câmpuri noi ale clientului; cât timp serverul nu e actualizat, rămân pe dispozitiv și urcă singure după actualizare
+const CL_LOC = { ctype: 'yca_ctype_', ctrNo: 'yca_ctrno_' };
+const clCtrNo = c => !c ? '' : c.ctrNo || (c.id ? lsGet(CL_LOC.ctrNo + c.id, '') : '');
+function clKeepLocal(saved, sent) { for (const k in CL_LOC) if (sent[k] !== undefined) lsSet(CL_LOC[k] + saved.id, saved[k] === undefined ? sent[k] : ''); }
+async function clPatch(c, p) {
+  try { const r = await clApi('/clients/' + encodeURIComponent(c.id), jsonOpt('PUT', { ...c, ...p })), i = (clients || []).findIndex(x => x.id === c.id);
+    if (r.client) { clKeepLocal(r.client, p); if (i >= 0) clients[i] = r.client; if (cmDraft && cmDraft.id === c.id) Object.assign(cmDraft, p); } return true; }
+  catch (e) { toast('Nu s-a salvat: ' + e.message, 'err'); return false; }
+}
+let clPushed = false;
+async function clPushLocal() {
+  if (clPushed || !roleEdit('clients') || !(clients || []).some(c => c.ctrNo !== undefined)) return; clPushed = true;
+  for (const c of clients.slice()) { const p = {}; for (const k in CL_LOC) { const v = lsGet(CL_LOC[k] + c.id, ''); if (v && !c[k]) p[k] = v; } if (Object.keys(p).length) await clPatch(c, p); }
+  renderClients();
+}
+function ctrNoUsed(c, nr) {   // numărul folosit la contract rămâne la client; următorul liber crește
+  if (/^\d+$/.test(nr) && +nr >= +lsGet('yca_ctr_next', '105')) lsSet('yca_ctr_next', String(+nr + 1));
+  if (c && c.id && nr && !clCtrNo(c)) { c.ctrNo = nr; clPatch((clients || []).find(x => x.id === c.id) || c, { ctrNo: nr }).then(() => renderClients()); }
+}
 async function setClType(c, v) {
-  lsSet('yca_ctype_' + c.id, v);
-  try { const r = await clApi('/clients/' + encodeURIComponent(c.id), jsonOpt('PUT', { ...c, ctype: v })); const i = (clients || []).findIndex(x => x.id === c.id); if (i >= 0 && r.client) clients[i] = r.client; if (cmDraft && cmDraft.id === c.id) cmDraft.ctype = v; } catch {}
+  await clPatch(c, { ctype: v });
 }
 function cmTypeUi() { const m = qs('#cm-ctype').value === 'ment'; document.querySelector('label[for="cm-amount"]').textContent = m ? 'Mentenanță lunară (lei)' : 'Abonament lunar (lei)'; }
 qs('#cm-ctype').addEventListener('change', cmTypeUi);
@@ -10171,7 +10203,7 @@ let mntClient = null;
 function openMntModal(c) {
   mntClient = c; const d = new Date(), z = x => String(x).padStart(2, '0'), dd = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear();
   const [rp, rl] = String(c.contact || '').split(/\s+[—-]\s+/), e = c.equip || {}, st = (c.sub || {}).start || '';
-  const V = { NR: lsGet('yca_ctr_next', '105'), DATA: dd, BEN: c.name || '', CIF: c.code || '', REGCOM: c.regCom || '', REP: rp || '', REP_FUNCTIE: rl || (/asocia/i.test(c.name) ? 'Președinte' : 'Administrator'), SEDIU: c.address || '', ADRESA: c.address || '',
+  const V = { NR: clCtrNo(c) || lsGet('yca_ctr_next', '105'), DATA: dd, BEN: c.name || '', CIF: c.code || '', REGCOM: c.regCom || '', REP: rp || '', REP_FUNCTIE: rl || (/asocia/i.test(c.name) ? 'Președinte' : 'Administrator'), SEDIU: c.address || '', ADRESA: c.address || '',
     PRET: c.sub && +c.sub.amount ? String(c.sub.amount).replace('.', ',') : '', START: st > ymNow() ? '01.' + st.slice(5) + '.' + st.slice(0, 4) : dd, VIZITE: lsGet('yca_mnt_viz', ''), CONTACT: [rp, c.phone].filter(Boolean).join(', '), EMAIL: c.email || '', M_NVR: e.nvr || '', Q_NVR: e.nvr ? '1' : '' };
   for (const k of MNT_KEYS) qs('#mnt-' + k).value = V[k] || '';
   qs('#mnt-title').textContent = 'Contract de mentenanță: ' + c.name; sigReset(); qs('#mnt-modal').classList.remove('hidden'); qs('#mnt-modal .modal-body').scrollTop = 0;
@@ -10186,7 +10218,7 @@ qs('#mnt-go').addEventListener('click', async () => {
     const blob = await docxFill(await r.arrayBuffer(), val, await ctrStamp(), { REGCOM: '—' });
     const name = ('Contract ' + (val.NR || '') + ' mentenanta - ' + (clNice(val.BEN || c.name).t || 'client')).replace(/[\\/:*?"<>|„”]+/g, ' ').replace(/\s+/g, ' ').trim() + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    if (/^\d+$/.test(val.NR)) lsSet('yca_ctr_next', String(+val.NR + 1)); if (val.VIZITE) lsSet('yca_mnt_viz', val.VIZITE);
+    ctrNoUsed(c, val.NR); if (val.VIZITE) lsSet('yca_mnt_viz', val.VIZITE);
     let kept = false;
     try { const up = await clApi(`/clients/${encodeURIComponent(c.id)}/contracts?kind=contract&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       const i = (clients || []).findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts; if (cmDraft && cmDraft.id === up.client.id) { cmDraft.contracts = up.client.contracts; renderCmFiles(); } kept = true; } catch {}
@@ -10689,6 +10721,11 @@ html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none
 .ctype-b{display:grid;gap:10px}.ctype-b button{display:block;width:100%;padding:18px;border:2px solid var(--border);border-radius:18px;background:var(--bg-2);color:var(--fg);font-family:var(--sans);text-align:left;cursor:pointer}.ctype-b b{display:block;font-size:18px;font-weight:800}.ctype-b span{display:block;margin-top:4px;font-size:15px;line-height:1.45;color:var(--fg-2)}
 .ctype-b button:hover{border-color:var(--accent)}.ctype-b button:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
 @media(max-width:600px){#client-modal[data-new] #cm-cancel{display:none!important}#client-modal[data-new] .modal-foot .btn{flex:1 1 0!important;width:auto!important}}
+/* Numărul contractului în listă */
+.cr-av.nr,.cr-av.cr-nr,.cr-av.cr-in{width:60px;height:54px}.cr-av.nr,.cr-av.cr-nr{align-content:center;gap:3px;font-size:18px;line-height:1}.cr-av.nr.lg{font-size:13px;overflow-wrap:anywhere;text-align:center}.cr-av small{font-size:11px;line-height:1;font-weight:600;color:var(--fg-2)}
+.cr-av.cr-nr{border:2px dashed var(--border-2);background:none;font-family:var(--sans);cursor:pointer;padding:0}.cr-av.cr-in{border:2px solid var(--accent);background:var(--bg-1);text-align:center;font:800 17px/1 var(--sans);padding:0 2px;outline:0}
+#cl-list .cr{grid-template-columns:60px minmax(0,1fr) auto}@media(min-width:601px){#cl-list .cr:has(.cr-ed){grid-template-columns:60px minmax(0,1fr) auto auto}}
+.cr-nr:focus-visible{outline:3px solid #F5A100;outline-offset:2px}
 /* Pagina clientului */
 .cr-ed{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--bg-3);color:var(--fg);font:700 14px/1 var(--sans);cursor:pointer}
 .cr:has(.cr-ed){grid-template-columns:46px minmax(0,1fr) auto auto}.cr:not(:has(.cr-st)) .cr-ed{grid-column:4}
