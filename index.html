@@ -5138,7 +5138,7 @@ function nrTile(c, nm) {
 }
 function nrEdit(btn, c) {
   const i = document.createElement('input'); i.className = 'cr-av cr-in'; i.maxLength = 20; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Numărul contractului');
-  let done = false; const end = async ok => { if (done) return; done = true; const v = i.value.trim(); if (ok && v) await clPatch(c, { ctrNo: v }); renderClients(); };
+  let done = false; const end = async ok => { if (done) return; done = true; const v = i.value.trim(); if (ok && v) { const dup = ctrDup(v, c.id); if (await clPatch(c, { ctrNo: v })) { ctrRemember(v); if (dup) toast(`Atenție: contractul nr. ${v} e și la ${dup.name}`, 'warn'); } } renderClients(); };
   i.addEventListener('click', e => e.stopPropagation()); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); }); i.addEventListener('blur', () => end(true));
   btn.replaceWith(i); i.focus();
 }
@@ -5452,7 +5452,7 @@ function openClientModal(c, ctype) {
   cmDraft = c ? JSON.parse(JSON.stringify(c)) : { id: null, kind: ctype ? 'pj' : 'pf', name: '', equip: {}, sub: { active: false, paid: {} }, contracts: [] };
   cmDraft.sub = cmDraft.sub || { paid: {} }; cmDraft.sub.paid = cmDraft.sub.paid || {}; cmDraft.equip = cmDraft.equip || {};
   const e = cmDraft.equip, s = cmDraft.sub;
-  qs('#cm-title').textContent = c ? c.name : 'Client nou'; qs('#cm-ctrno').value = c ? clCtrNo(c) : ''; qs('#cm-ctype').value = c ? clType(c) : ctype || ''; cmTypeUi(); qs('#client-modal').toggleAttribute('data-new', !c);
+  qs('#cm-title').textContent = c ? c.name : 'Client nou'; qs('#cm-ctrno').value = c ? clCtrNo(c) : ctype ? ctrNext() : ''; qs('#cm-ctype').value = c ? clType(c) : ctype || ''; cmTypeUi(); qs('#client-modal').toggleAttribute('data-new', !c);
   qs('#cm-kind').value = cmDraft.kind || 'pf';
   const set = (id, v) => { qs(id).value = v == null ? '' : v; };
   set('#cm-name', cmDraft.name); set('#cm-code', cmDraft.code); set('#cm-contact', cmDraft.contact); set('#cm-regcom', cmDraft.regCom);
@@ -5491,20 +5491,21 @@ async function cmSave(quiet) {
     const r = cmDraft.id
       ? await clApi('/clients/' + encodeURIComponent(cmDraft.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       : await clApi('/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const saved = r.client; clKeepLocal(saved, body);
+    const saved = r.client; clKeepLocal(saved, body); if (body.ctrNo) ctrRemember(body.ctrNo);
     clients = clients || [];
     const i = clients.findIndex(x => x.id === saved.id);
     if (i >= 0) clients[i] = saved; else clients.push(saved);
     cmDraft = { ...JSON.parse(JSON.stringify(saved)) };
     qs('#cm-title').textContent = saved.name; qs('#cm-delete').style.display = '';
     renderClients();
-    if (!quiet) toast('Client salvat', 'ok');
+    const dup = ctrDup(body.ctrNo, saved.id);
+    if (dup) toast(`Atenție: contractul nr. ${body.ctrNo} e și la ${dup.name}. Următorul liber e ${ctrNext()}.`, 'warn'); else if (!quiet) toast('Client salvat', 'ok');
     return saved;
   } catch (e) { toast(e.message, 'err'); return null; }
   finally { btn.disabled = false; }
 }
 
-qs('#cl-add-btn').addEventListener('click', async () => { const t = await askCtrType(); if (t) openClientModal(null, t); });
+qs('#cl-add-btn').addEventListener('click', async () => { const t = await askCtrType(); if (t) { await ctrFresh(); openClientModal(null, t); } });
 // Copie de siguranță: ZIP generat pe server (clienti.csv + clienti.json + documentele fiecărui client)
 qs('#cl-backup-btn').addEventListener('click', () => {
   const auth = getAuth();
@@ -10044,6 +10045,7 @@ let ctrClient = null;
 let ctrQuote = null;
 async function openCtrModal(cArg, qArg) {
   const c = (cArg && cArg.id) ? cArg : cmDraft; if (!c || !c.id) return;
+  if (!clCtrNo(c)) { await ctrFresh(); const f = (clients || []).find(x => x.id === c.id); if (f && f.ctrNo) c.ctrNo = f.ctrNo; }
   if (!qArg) { let ty = clType(c); if (!ty) { ty = await askCtrType(); if (!ty) return; await setClType(c, ty); } if (ty === 'ment') return openMntModal(c); }
   ctrClient = c;
   if (!quotes && !qArg) { try { await loadQuotes(true); } catch {} }
@@ -10053,7 +10055,7 @@ async function openCtrModal(cArg, qArg) {
   const qLift = cams.lift || 0, qExt = cams.ex || 0, qInt = Math.max(0, tot - qLift - qExt);
   const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
   const pres = String(c.contact || '').split(/\s+[—-]\s+/)[0];
-  const V = { NR: clCtrNo(c) || lsGet('yca_ctr_next', '105'), DATA: dd, LICENTA: lsGet('yca_ctr_lic', '') || '6310/T din 14.06.2022', ASOC: String(c.name || '').replace(/^asocia[tț]ia\s+de\s+proprietari\s*/i, ''),
+  const V = { NR: clCtrNo(c) || ctrNext(), DATA: dd, LICENTA: lsGet('yca_ctr_lic', '') || '6310/T din 14.06.2022', ASOC: String(c.name || '').replace(/^asocia[tț]ia\s+de\s+proprietari\s*/i, ''),
     SEDIU: c.address || '', CIF: c.code || '', IBAN: '', BANCA: '', PRES: pres, HAG_NR: '', HAG_DATA: '', IMOBIL: (q && [q.customer.address, q.customer.city].filter(Boolean).join(', ')) || c.address || '',
     PRET: c.sub && c.sub.amount ? String(c.sub.amount) : (q ? String(q.pricing.total) : ''), EMAIL: c.email || '', VALOARE: '', AMPLASARE: '',
     M_NVR: (c.equip && c.equip.nvr) || 'HiLook NVR-108MH-C(E)', M_HDD: '', Q_HDD: '1', M_EXT: 'HiLook IPC-B140HA-LUC', Q_EXT: qExt ? String(qExt) : '',
@@ -10219,8 +10221,16 @@ async function clPushLocal() {
   for (const c of clients.slice()) { const p = {}; for (const k in CL_LOC) { const v = lsGet(CL_LOC[k] + c.id, ''); if (v && !c[k]) p[k] = v; } if (Object.keys(p).length) await clPatch(c, p); }
   renderClients();
 }
-function ctrNoUsed(c, nr) {   // numărul folosit la contract rămâne la client; următorul liber crește
-  if (/^\d+$/.test(nr) && +nr >= +lsGet('yca_ctr_next', '105')) lsSet('yca_ctr_next', String(+nr + 1));
+// Numerotarea contractelor: următorul = cel mai mare număr folosit vreodată + 1 (din fișele clienților, din oferte și din cfg.ctrLast, care se sincronizează între dispozitive)
+const CTR_FLOOR = 110;   // ultimul contract la 27.12.2026
+const ctrNum = v => +((/^\s*(\d{1,5})(?!\d)/.exec(String(v || '')) || [])[1] || 0);
+const ctrLast = () => Math.max(CTR_FLOOR, +cfg.ctrLast || 0, +lsGet('yca_ctr_next', '1') - 1, ...(clients || []).map(c => ctrNum(clCtrNo(c))), ...(quotes || []).map(q => ctrNum(q.contractNo)));
+const ctrNext = () => String(ctrLast() + 1);
+function ctrRemember(nr) { const n = Math.max(ctrNum(nr), ctrLast()); if (n > (+cfg.ctrLast || 0)) { cfg.ctrLast = n; save(SK.cfg, cfg); try { pushSettings().catch(() => {}); } catch {} } }
+const ctrDup = (nr, id) => ctrNum(nr) ? (clients || []).find(x => x.id !== id && ctrNum(clCtrNo(x)) === ctrNum(nr)) : null;   // același număr la alt client
+async function ctrFresh() { try { clients = (await clApi('/clients')).clients || clients; } catch {} }   // numărul poate fi luat între timp de pe alt dispozitiv
+function ctrNoUsed(c, nr) {   // numărul folosit la contract rămâne la client
+  ctrRemember(nr);
   if (c && c.id && nr && !clCtrNo(c)) { c.ctrNo = nr; clPatch((clients || []).find(x => x.id === c.id) || c, { ctrNo: nr }).then(() => renderClients()); }
 }
 async function setClType(c, v) {
@@ -10233,7 +10243,7 @@ let mntClient = null;
 function openMntModal(c) {
   mntClient = c; const d = new Date(), z = x => String(x).padStart(2, '0'), dd = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear();
   const [rp, rl] = String(c.contact || '').split(/\s+[—-]\s+/), e = c.equip || {}, st = (c.sub || {}).start || '';
-  const V = { NR: clCtrNo(c) || lsGet('yca_ctr_next', '105'), DATA: dd, BEN: c.name || '', CIF: c.code || '', REGCOM: c.regCom || '', REP: rp || '', REP_FUNCTIE: rl || (/asocia/i.test(c.name) ? 'Președinte' : 'Administrator'), SEDIU: c.address || '', ADRESA: c.address || '',
+  const V = { NR: clCtrNo(c) || ctrNext(), DATA: dd, BEN: c.name || '', CIF: c.code || '', REGCOM: c.regCom || '', REP: rp || '', REP_FUNCTIE: rl || (/asocia/i.test(c.name) ? 'Președinte' : 'Administrator'), SEDIU: c.address || '', ADRESA: c.address || '',
     PRET: c.sub && +c.sub.amount ? String(c.sub.amount).replace('.', ',') : '', START: st > ymNow() ? '01.' + st.slice(5) + '.' + st.slice(0, 4) : dd, VIZITE: lsGet('yca_mnt_viz', ''), CONTACT: [rp, c.phone].filter(Boolean).join(', '), EMAIL: c.email || '', M_NVR: e.nvr || '', Q_NVR: e.nvr ? '1' : '' };
   for (const k of MNT_KEYS) qs('#mnt-' + k).value = V[k] || '';
   qs('#mnt-title').textContent = 'Contract de mentenanță: ' + c.name; sigReset(); qs('#mnt-modal').classList.remove('hidden'); qs('#mnt-modal .modal-body').scrollTop = 0;
@@ -10369,7 +10379,7 @@ async function openPv2() {
   const c = cmDraft; if (!c || !c.id) return;
   if (!ops) { try { await loadOps(true); } catch {} }
   qs('#pv2-stock').innerHTML = ((ops && ops.stock) || []).filter(x => x.name).map(x => `<option value="${escapeHtml(x.name + (x.model ? ' (' + x.model + ')' : ''))}">`).join('');
-  const lastCtr = lsGet('yca_pv2c_' + c.id, '') || ((c.contracts || []).map(f => (/Contract\s+(\d+)/i.exec(f.name || '') || [])[1]).filter(Boolean).pop() || '');
+  const lastCtr = clCtrNo(c) || lsGet('yca_pv2c_' + c.id, '') || ((c.contracts || []).map(f => (/Contract\s+(\d+)/i.exec(f.name || '') || [])[1]).filter(Boolean).pop() || '');
   sigReset();
   qs('#pv2-nr').value = lsGet('yca_pv_next', '1'); qs('#pv2-date').value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
   qs('#pv2-contract').value = lastCtr; qs('#pv2-addr').value = c.address || '';
