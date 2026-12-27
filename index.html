@@ -10228,6 +10228,11 @@ const ctrLast = () => Math.max(CTR_FLOOR, +cfg.ctrLast || 0, +lsGet('yca_ctr_nex
 const ctrNext = () => String(ctrLast() + 1);
 function ctrRemember(nr) { const n = Math.max(ctrNum(nr), ctrLast()); if (n > (+cfg.ctrLast || 0)) { cfg.ctrLast = n; save(SK.cfg, cfg); try { pushSettings().catch(() => {}); } catch {} } }
 const ctrDup = (nr, id) => ctrNum(nr) ? (clients || []).find(x => x.id !== id && ctrNum(clCtrNo(x)) === ctrNum(nr)) : null;   // același număr la alt client
+// la fel pentru procesele-verbale (o singură numerotare pentru toate felurile) și actele adiționale: cel mai mare număr din documentele clienților / cfg / dispozitiv + 1
+const DOC_NR = { pv: { cfg: 'pvLast', ls: 'yca_pv_next', floor: 11, re: /^Proces-verbal(?:\s+[^\d\s]+)?\s+(\d{1,5})(?!\d)/i }, aa: { cfg: 'aaLast', ls: 'yca_aa_next', floor: 0, re: /^Act\s+adi[tț]ional\s+(\d{1,5})(?!\d)/i } };
+const docLast = k => { const d = DOC_NR[k]; return Math.max(d.floor, +cfg[d.cfg] || 0, +lsGet(d.ls, '1') - 1, ...(clients || []).flatMap(c => (c.contracts || []).map(f => +((d.re.exec(f.name || '') || [])[1] || 0)))); };
+const docNext = k => String(docLast(k) + 1);
+function docRemember(k, nr) { const c = DOC_NR[k].cfg, n = Math.max(ctrNum(nr), docLast(k)); if (n > (+cfg[c] || 0)) { cfg[c] = n; save(SK.cfg, cfg); try { pushSettings().catch(() => {}); } catch {} } }
 async function ctrFresh() { try { clients = (await clApi('/clients')).clients || clients; } catch {} }   // numărul poate fi luat între timp de pe alt dispozitiv
 function ctrNoUsed(c, nr) {   // numărul folosit la contract rămâne la client
   ctrRemember(nr);
@@ -10320,7 +10325,7 @@ async function genPV() {
     if (!ok) return;
     btn.textContent = 'Se generează…';
     const d = new Date(), dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
-    const nr = lsGet('yca_pv_next', '1');
+    await ctrFresh(); const nr = docNext('pv');
     // beneficiarul exact cum e în fișa clientului: asociație, firmă sau persoană fizică
     const bName = String(c.name || '').trim(), isAsoc = /asocia[tț]i/i.test(bName), isPF = c.kind === 'pf' && !isAsoc;
     const repr = String(c.contact || '').split(/\s+[—-]\s+/)[0].trim(), calit = isAsoc ? 'Președinte' : 'Administrator', dots = '……………………';
@@ -10332,7 +10337,7 @@ async function genPV() {
     const blob = await docxFill(await r.arrayBuffer(), val, await ctrStamp(), { Q_CAM: '………', Q_NVR: '………', Q_HDD: '………', HDD_TB: '………' });
     const name = ('Proces-verbal ' + nr + ' - ' + (val.ASOC || c.name)).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    lsSet('yca_pv_next', String((+nr || 0) + 1));
+    docRemember('pv', nr);
     try {
       const up = await clApi(`/clients/${encodeURIComponent(c.id)}/contracts?kind=pv&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       cmDraft.contracts = up.client.contracts; const i = clients.findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts; renderCmFiles();
@@ -10381,11 +10386,11 @@ async function openPv2() {
   qs('#pv2-stock').innerHTML = ((ops && ops.stock) || []).filter(x => x.name).map(x => `<option value="${escapeHtml(x.name + (x.model ? ' (' + x.model + ')' : ''))}">`).join('');
   const lastCtr = clCtrNo(c) || lsGet('yca_pv2c_' + c.id, '') || ((c.contracts || []).map(f => (/Contract\s+(\d+)/i.exec(f.name || '') || [])[1]).filter(Boolean).pop() || '');
   sigReset();
-  qs('#pv2-nr').value = lsGet('yca_pv_next', '1'); qs('#pv2-date').value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+  await ctrFresh(); qs('#pv2-nr').value = docNext('pv'); qs('#pv2-date').value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
   qs('#pv2-contract').value = lastCtr; qs('#pv2-addr').value = c.address || '';
   const [rp, rl] = String(c.contact || '').split(/\s+[—-]\s+/); qs('#pv2-repr').value = rp || ''; qs('#pv2-calit').value = rl || (c.kind === 'pj' && !/asocia/i.test(c.name) ? 'Administrator' : 'Președinte');
   ['#pv2-obs', '#pv2-abon', '#pv2-abon-from', '#pv2-act'].forEach(k => qs(k).value = '');
-  qs('#pv2-cam-price').value = lsGet('yca_cam_add_price', '50'); qs('#pv2-act').value = lsGet('yca_aa_next', '1'); qs('#pv2-abon').dataset.auto = '1';
+  qs('#pv2-cam-price').value = lsGet('yca_cam_add_price', '50'); qs('#pv2-act').value = docNext('aa'); qs('#pv2-abon').dataset.auto = '1';
   qs('#pv2-abon-now').textContent = c.sub && +String(c.sub.amount).replace(',', '.') ? fmtLei(+String(c.sub.amount).replace(',', '.')) + ' / lună' : 'fără abonament în fișă';
   qs('#pv2-abon-from').value = (() => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('sv-SE'); })(); setTimeout(pv2AbonCalc, 0); qs('#pv2-hdd').checked = false; qs('#pv2-work').checked = true;
   qs('#pv2-rows').innerHTML = '';
@@ -10412,7 +10417,7 @@ qs('#pv2-go').addEventListener('click', async () => {
   const bt = qs('#pv2-go'), old = bt.textContent; bt.disabled = true; bt.textContent = 'Se generează…';
   try {
     const nr = qs('#pv2-nr').value.trim(), dIso = qs('#pv2-date').value, abon = +qs('#pv2-abon').value || 0;
-    if (pv2Kind === 'adaugare' && abon && qs('#pv2-aa').checked && !qs('#pv2-act').value.trim()) qs('#pv2-act').value = lsGet('yca_aa_next', '1');
+    if (pv2Kind === 'adaugare' && abon && qs('#pv2-aa').checked && !qs('#pv2-act').value.trim()) qs('#pv2-act').value = docNext('aa');
     const val = { NR: nr, DATA: pv2Dmy(dIso), BENEF: c.name || '', SEDIU: c.address || '', CIF: c.code || '', REPR: qs('#pv2-repr').value.trim(), CALIT: qs('#pv2-calit').value.trim() || 'Reprezentant',
       CONTRACT: qs('#pv2-contract').value.trim(), IMOBIL: qs('#pv2-addr').value.trim(), OBS: qs('#pv2-obs').value.trim() || '—' };
     rows.forEach((r, i) => { const L = PV2_ROWS[i]; val['M_' + L + '_NR'] = String(i + 1); val['M_' + L + '_OUT'] = r.out; val['M_' + L + '_DEF'] = r.def; val['M_' + L + '_IN'] = r.in; val['M_' + L + '_SER'] = r.ser; val['M_' + L + '_QTY'] = String(r.qty); val['M_' + L + '_LOC'] = r.loc; });
@@ -10422,7 +10427,7 @@ qs('#pv2-go').addEventListener('click', async () => {
     const label = pv2Kind === 'garantie' ? 'Proces-verbal garantie' : 'Proces-verbal completare';
     const name = (label + ' ' + nr + ' - ' + c.name).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    if (/^\d+$/.test(nr)) lsSet('yca_pv_next', String(+nr + 1)); if (val.CONTRACT) lsSet('yca_pv2c_' + c.id, val.CONTRACT);
+    docRemember('pv', nr); if (val.CONTRACT) lsSet('yca_pv2c_' + c.id, val.CONTRACT);
     const msgs = ['Proces-verbal descărcat'];
     try { const up = await clApi(`/clients/${encodeURIComponent(c.id)}/contracts?kind=pv&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       cmDraft.contracts = up.client.contracts; const i = clients.findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts; renderCmFiles(); msgs.push('salvat în fișa clientului'); } catch {}
@@ -10438,7 +10443,7 @@ qs('#pv2-go').addEventListener('click', async () => {
     }
     if (pv2Kind === 'adaugare' && abon && qs('#pv2-aa').checked) {   // act adițional: abonamentul nou
       try {
-        const now = +String((c.sub && c.sub.amount) || 0).replace(',', '.') || 0, actNr = qs('#pv2-act').value.trim() || lsGet('yca_aa_next', '1');
+        const now = +String((c.sub && c.sub.amount) || 0).replace(',', '.') || 0, actNr = qs('#pv2-act').value.trim() || docNext('aa');
         const L = v => (Math.round(v * 100) / 100).toLocaleString('ro-RO');
         const av = { ...val, NR: actNr, PV_NR: nr, FROM: pv2Dmy(qs('#pv2-abon-from').value) || val.DATA, ABON_VECHI: now ? L(now) : '0', ABON_NOU: L(abon), DIFF: L(Math.max(0, abon - now)),
           ECHIP: rows.map(x => `${x.qty} × ${x.in}${x.ser ? ' (' + x.ser + ')' : ''}${x.loc ? ' – ' + x.loc : ''}`).join('; ') };
@@ -10446,7 +10451,7 @@ qs('#pv2-go').addEventListener('click', async () => {
         const ab = await docxFill(await ra.arrayBuffer(), av, await ctrStamp(), { CONTRACT: '……………', REPR: '……………………', CIF: '……………', SEDIU: '……………………', IMOBIL: '……………………' });
         const an = ('Act aditional ' + actNr + ' - ' + c.name).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.docx';
         const a2 = document.createElement('a'); a2.href = URL.createObjectURL(ab); a2.download = an; document.body.appendChild(a2); setTimeout(() => a2.click(), 600); setTimeout(() => { URL.revokeObjectURL(a2.href); a2.remove(); }, 6000);
-        if (/^\d+$/.test(actNr)) lsSet('yca_aa_next', String(+actNr + 1));
+        docRemember('aa', actNr);
         try { const up = await clApi(`/clients/${encodeURIComponent(c.id)}/contracts?kind=contract&name=${encodeURIComponent(an)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ab });
           cmDraft.contracts = up.client.contracts; const i = clients.findIndex(x => x.id === up.client.id); if (i >= 0) clients[i].contracts = up.client.contracts; renderCmFiles(); } catch {}
         msgs.push('act adițional nr. ' + actNr + ' generat');
