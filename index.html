@@ -5158,6 +5158,7 @@ function renderClientsNew(list, q) {
   const row = (attr, nm, sub, st, av) => `<div class="cr" role="button" tabindex="0" ${attr}>${av || `<span class="cr-av" aria-hidden="true">${escapeHtml(clIni(nm.t))}</span>`}<div class="cr-m"><b>${escapeHtml(nm.t)}</b><div class="cr-s">${sub}</div></div>${pill(st)}${/data-cid/.test(attr) && roleEdit('clients') ? `<button type="button" class="cr-ed" aria-label="Editează ${escapeHtml(nm.t)}">Editează</button>` : ''}</div>`;
   list.innerHTML = (rows.length ? `<div class="cr-list">${rows.map(({ c, L, nm, st }) => row(`data-cid="${escapeHtml(c.id)}" title="${escapeHtml(c.name)}"`, nm, [
       clType(c) === 'ment' ? 'Mentenanță' : '',
+      docsWait(c) ? '<span class="cr-w">Așteaptă semnătura</span>' : '',
       L.length ? escapeHtml(nvrsTxt(L)) : nm.isAs ? 'Asociație' : c.kind === 'pj' ? 'Firmă' : 'Persoană fizică',
       c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${escapeHtml(c.phone)}</a>` : '',
       ].filter(Boolean).join(' · ') + (c.sub && c.sub.active && +c.sub.amount ? `<span class="cr-p"> · ${fmtLei(+c.sub.amount)}/lună</span>` : ''), st, nrTile(c, nm))).join('')}</div>` : '')
@@ -5165,9 +5166,21 @@ function renderClientsNew(list, q) {
   list.querySelectorAll('[data-fnid]').forEach(el => { const go = () => { goTab('dashboard'); focusNvr(parseInt(el.dataset.fnid)); }; el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
 }
 
+// starea semnăturii unui document: semnat / trimis și așteaptă / nesemnat
+function docSt(f) {
+  const es = f.esign || {}, t = ms => ms ? new Date(ms).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  if (es.status === 'signed') return { cls: 'ok', txt: 'Semnat', sub: `Semnat de ${es.signer || 'client'}${es.signedAt ? ', ' + t(es.signedAt) : ''}` };
+  if (f.signedAt) return { cls: 'ok', txt: 'Semnat', sub: 'Semnat ' + fmtDate(f.signedAt) };
+  if (es.status === 'pending') { const exp = es.sentAt && Date.now() - es.sentAt > 30 * 864e5;
+    return { cls: exp ? 'bad' : 'warn', txt: exp ? 'Link expirat' : 'Așteaptă semnătura', sub: `Trimis ${t(es.sentAt)}${es.emailedTo ? ' la ' + es.emailedTo : ''}${es.openedAt ? ' · deschis ' + t(es.openedAt) : ''}` }; }
+  return f.ext === 'docx' ? { cls: 'wait', txt: 'Nesemnat', sub: '' } : null;
+}
+const docsWait = c => (c.contracts || []).filter(f => (f.esign || {}).status === 'pending').length;
+setInterval(() => { if (clOpenId && !clCams && !document.hidden && !document.querySelector('.overlay:not(.hidden)') && docsWait((clients || []).find(x => x.id === clOpenId) || {})) loadClients(true); }, 30000);   // semnează clientul → se vede singur
+
 /* ── Pagina unui client: camere, abonament, date, documente, contul lui din aplicație ── */
 let clOpenId = null, clCams = false;
-function openClPage(id) { clOpenId = id; clCams = false; renderClPage(); qs('#cl-view-clients').hidden = true; qs('#cl-page').hidden = false; window.scrollTo(0, 0); const b = qs('#cl-page .cpg-back'); if (b) b.focus({ preventScroll: true }); }
+function openClPage(id) { clOpenId = id; clCams = false; renderClPage(); qs('#cl-view-clients').hidden = true; qs('#cl-page').hidden = false; window.scrollTo(0, 0); if (docsWait((clients || []).find(x => x.id === id) || {})) loadClients(true); const b = qs('#cl-page .cpg-back'); if (b) b.focus({ preventScroll: true }); }
 function closeClPage() { clOpenId = null; clCams = false; const p = qs('#cl-page'); p.hidden = true; p.innerHTML = ''; qs('#cl-view-clients').hidden = false; }
 function renderClPage() {
   const el = qs('#cl-page'), c = (clients || []).find(x => x.id === clOpenId); if (!c) return closeClPage();
@@ -5181,7 +5194,9 @@ function renderClPage() {
     : `<p class="st-no">Niciun NVR legat de acest client.</p>${ed ? '<button type="button" class="cpg-b" data-a="edit-nvr">Alege NVR-ul</button>' : ''}`);
   const data = card('Date', `<dl class="cpg-dl">${line('Denumire', H(c.name))}${line('Contact', H(c.contact || ''))}${line('Telefon', tel ? `<a href="tel:${H(tel)}">${H(c.phone)}</a>` : '')}${line('E-mail', c.email ? (okMail ? `<a href="mailto:${H(c.email)}">${H(c.email)}</a>` : H(c.email)) : '')}${line('Adresa', c.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${H(c.address)}</a>` : '')}${line(c.kind === 'pj' ? 'CUI' : 'CNP', H(c.code || ''))}${line('Reg. Comerțului', H(c.regCom || ''))}${line('Montat la', fmtDate(e.installDate))}${line('Garanție până la', e.warrantyUntil ? fmtDate(e.warrantyUntil) + (e.warrantyUntil < today ? ' (expirată)' : '') : '')}${line('Echipamente', H(e.details || ''))}</dl>`);
   const F = c.contracts || [];
-  const docs = card('Documente', (F.length ? `<div class="cpg-nv">${F.map(f => `<a href="${H(`${getProxyBase()}/clients/${encodeURIComponent(c.id)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(au.token || '')}`)}" target="_blank" rel="noopener"><span><b>${H(f.name)}</b><small>${H([f.kind === 'garantie' ? 'Garanție' : f.kind === 'pv' ? 'Proces-verbal' : 'Contract', (f.esign || {}).status === 'signed' ? 'semnat electronic' : f.signedAt ? 'semnat ' + fmtDate(f.signedAt) : '', f.validUntil ? (f.validUntil < today ? 'expirat ' : 'valabil până ') + fmtDate(f.validUntil) : ''].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>` : '<p class="st-no">Niciun document încă.</p>')
+  const docs = card('Documente', (F.length ? `<div class="cpg-nv">${F.map(f => { const es = f.esign || {}, sg = docSt(f);
+      return `<div class="cpg-doc"><a href="${H(`${getProxyBase()}/clients/${encodeURIComponent(c.id)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(au.token || '')}`)}" target="_blank" rel="noopener"><b>${H(f.name)}</b><small>${H([f.kind === 'garantie' ? 'Garanție' : f.kind === 'pv' ? 'Proces-verbal' : 'Contract', f.validUntil ? (f.validUntil < today ? 'expirat ' : 'valabil până ') + fmtDate(f.validUntil) : ''].filter(Boolean).join(' · '))}</small>${sg && sg.sub ? `<small>${H(sg.sub)}</small>` : ''}</a>
+        <span class="cpg-dr">${pill(sg)}${ed && f.ext === 'docx' && (!sg || sg.cls !== 'ok') ? `<button type="button" class="cpg-b" data-a="sign" data-f="${H(f.id)}">${es.status === 'pending' ? 'Trimite din nou' : 'Trimite la semnat'}</button>` : ''}</span></div>`; }).join('')}</div>` : '<p class="st-no">Niciun document încă.</p>')
     + (ed ? '<div class="cpg-bs"><button type="button" class="cpg-b" data-a="ctr">Generează contract</button><button type="button" class="cpg-b" data-a="pv">Proces-verbal</button><button type="button" class="cpg-b" data-a="edit-doc">Încarcă sau șterge</button></div>' : ''));
   const ids = L.map(n => String(n.id)), us = myRole() === 'admin' ? usList.filter(u => u.role === 'client' && (u.nvrIds || []).some(i => ids.includes(String(i)))) : [];
   const acc = myRole() !== 'admin' ? '' : card('Contul lui în aplicație', us.length ? `<div class="cpg-nv">${us.map(u => `<button type="button" data-us="${H(u.username)}"><span><b>${H(u.name || u.username)}</b><small>${H(u.username)} · ${u.act && u.act.lastSeen ? 'văzut ' + H(fmtAgo(u.act.lastSeen)) : 'nu s-a logat încă'}</small></span>${pill(u.disabled ? { cls: 'bad', txt: 'Oprit' } : { cls: 'ok', txt: 'Activ' })}</button>`).join('')}</div>`
@@ -5207,6 +5222,7 @@ qs('#cl-page').addEventListener('click', async e => {
   else if (a === 'del') { if (await clDelete(c)) { closeClPage(); renderClients(); } }
   else if (a === 'ctr') openCtrModal(c);
   else if (a === 'pv') { cmDraft = JSON.parse(JSON.stringify(c)); openPv2(); }
+  else if (a === 'sign') { cmDraft = JSON.parse(JSON.stringify(c)); await esignSend(b.dataset.f, b); if (clOpenId) renderClPage(); }
   else if (a === 'cams') { clCams = !clCams; renderClPage(); if (clCams) qs('#cpg-cams').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (a === 'acc') { usOpen(null); usSetRole('client'); const ids = clNvrs(c).map(n => String(n.id)), nm = clNice(c.name).t;
     qs('#um-name').value = nm; qs('#um-email').value = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email || '') ? c.email : ''; qs('#um-user').value = clPlain(nm).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
@@ -5593,9 +5609,10 @@ async function cmDeleteFile(e) {
 qs('#cm-files').addEventListener('click', e => { const b = e.target.closest('[data-esign]'); if (b) { e.stopPropagation(); return esignSend(b.dataset.esign, b); } cmDeleteFile(e); });
 async function esignSend(fid, btn) {   // link de semnare pentru client (WhatsApp / e-mail / copiat)
   const c = cmDraft; if (!c || !c.id) return; const f = (c.contracts || []).find(x => x.id === fid); if (!f) return;
+  const em = String(c.email || '').trim(), hasEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em), old = btn.textContent;
+  if (hasEm && !(await confirmDialog({ title: 'Trimiți documentul la semnat?', tone: 'watch', okLabel: 'Trimite e-mailul', html: `<b>${escapeHtml(f.name)}</b><br>Pleacă acum la <b>${escapeHtml(em)}</b>. Clientul îl citește și îl semnează de pe telefon.${/\?/.test(c.name) ? '<br><br><b style="color:var(--err)">Atenție: numele clientului conține „?” — corectează-l în fișă și refă documentul.</b>' : ''}` }))) return;
   btn.disabled = true;
   try {
-    const em = String(c.email || '').trim(), hasEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
     let r;
     if (hasEm) {   // direct pe e-mailul din fișa clientului
       btn.textContent = '✉️ Se trimite…';
@@ -5616,7 +5633,7 @@ async function esignSend(fid, btn) {   // link de semnare pentru client (WhatsAp
     setTimeout(() => { const cp = qs('#esign-copy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.url); toast('Link copiat', 'ok'); } catch { toast('Copiază linkul de mai jos', 'warn'); } }); }, 50);
     await confirmDialog({ title: '📲 Trimite spre semnare', html, okLabel: 'Gata', cancelLabel: 'Închide', tone: 'watch' });
   } catch (e) { toast(/HTTP 40[45]|necunoscut|jszip/i.test(e.message) ? 'Actualizează serverul la versiunea 12.4 ca să meargă semnarea la distanță' : e.message, 'err'); }
-  finally { btn.disabled = false; btn.textContent = '📲 Semnare'; }
+  finally { btn.disabled = false; btn.textContent = old; }
 }
 qs('#cm-wfiles').addEventListener('click', cmDeleteFile);
 
@@ -10751,6 +10768,7 @@ html[data-ui="placi"] #dash-summary,html[data-ui="placi"] #stat-bar{display:none
 .cpg-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .cpg-nv{display:flex;flex-direction:column}.cpg-nv>*{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--gl-line);background:none;color:var(--fg);font-family:var(--sans);text-align:left;text-decoration:none;cursor:pointer}.cpg-nv>:first-child{border-top:0}
 .cpg-nv b{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}.cpg-nv small{display:block;margin-top:2px;font-size:14px;color:var(--fg-2)}.cpg-nv .cr-st{flex-shrink:0}
+.cpg-doc{flex-wrap:wrap}.cpg-doc>a{flex:1 1 220px;min-width:0;color:inherit;text-decoration:none}.cpg-dr{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.cr-w{color:var(--warn);font-weight:700}
 .cpg-dl{margin:0}.cpg-dl div{padding:8px 0;border-top:1px solid var(--gl-line)}.cpg-dl div:first-child{border-top:0;padding-top:0}.cpg-dl dt{font-size:13px;color:var(--fg-2)}.cpg-dl dd{margin:2px 0 0;font-size:15px;font-weight:600;color:var(--fg);overflow-wrap:anywhere;white-space:pre-line}.cpg-dl a{color:var(--accent-tx)}
 #cpg-cams{margin-top:14px;scroll-margin-top:84px}
 .cpg-back:focus-visible,.cpg-b:focus-visible,.cpg-nv>:focus-visible,.cr-ed:focus-visible{outline:3px solid #F5A100;outline-offset:2px}

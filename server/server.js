@@ -58,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 15.0;
+const VERSION_NUM    = 15.1;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -1379,6 +1379,7 @@ async function handleSignPublic(req, res, pathname) {
   if (req.method !== 'GET') return sendJson(res, 405, { error: 'Operație necunoscută' });
   if (r.status !== 'signed' && r.expires < Date.now()) return gone('Linkul pentru semnare a expirat');
   if (r.status !== 'signed' && !r.openedAt) { r.openedAt = Date.now(); saveSigns(S); }
+  if (r.status !== 'signed' && f.esign && f.esign.status === 'pending' && !f.esign.openedAt) { f.esign.openedAt = Date.now(); saveClients(all); }   // se vede în fișa clientului
   return sendHtml(res, 200, esignPage(r, f, cl));
 }
 function esignPage(r, f, cl) {
