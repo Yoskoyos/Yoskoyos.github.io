@@ -2042,7 +2042,7 @@ html,body{overflow-x:hidden}
         <div id="sp-block" class="sp-block" hidden></div>
         <div class="cm-hint" id="sp-info" style="margin:4px 2px 10px"></div>
         <div class="cl-list" id="sp-list"><div class="cl-empty">Se încarcă…</div></div>
-        <div class="cm-hint" style="margin-top:12px">Aplicația caută singură anunțurile pe e-licitatie.ro în fiecare zi lucrătoare dimineața, filtrate pe codurile CPV ale firmei. Furnizarea se caută în toată țara; serviciile și lucrările doar în București, Ilfov și județele la ~100 km (Giurgiu, Prahova, Dâmbovița, Teleorman, Ialomița, Călărași). Experiența similară e citită automat din fișa de date / caietul de sarcini — verifică-o mereu și tu în documentație. La 10:00 primești notificare pe telefon (și pe Telegram) cu anunțurile noi, iar tabul SEAP arată câte sunt noi. Butonul „Actualizează” e doar pentru o căutare în plus, când vrei tu.</div>
+        <div class="cm-hint" style="margin-top:12px">Aplicația caută singură anunțurile pe e-licitatie.ro în fiecare zi lucrătoare dimineața, filtrate pe codurile CPV ale firmei. Furnizarea se caută în toată țara; serviciile și lucrările doar în București, Ilfov și județele la ~100 km (Giurgiu, Prahova, Dâmbovița, Teleorman, Ialomița, Călărași). Experiența similară e citită automat din fișa de date / caietul de sarcini — verifică-o mereu și tu în documentație. La 10:00 primești notificare pe telefon (și pe Telegram) cu anunțurile noi, iar tabul SEAP arată câte sunt noi. Căutăm o singură dată pe zi, ca SEAP să nu ne blocheze serverul; butonul „Actualizează” merge doar dacă nu s-a căutat în ultimele 12 ore.</div>
       </div>
       </div>
       <div id="sp-view-bids" hidden>
@@ -8923,7 +8923,7 @@ function renderSeap() {
   const g = seap.gate || null, bl = g && g.block;
   qs('#sp-info').innerHTML = (seap.running ? '⏳ Se caută anunțuri noi pe SEAP… (durează 10–20 de minute, rar, ca să nu încărcăm SEAP)' : `Ultima verificare: <b>${escapeHtml(lr)}</b>`) + (seap.lastErr && !bl ? ` · <span style="color:var(--warn)">${escapeHtml(seap.lastErr)}</span>` : '') + ` · ${(seap.cpv || []).length} coduri CPV` + (g ? ` · ${g.n} din maximum ${g.max} cereri azi` : '') + (seap.waiting ? ` · ${seap.waiting} anunțuri rămase pentru data viitoare` : '');
   const bx = qs('#sp-block'); bx.hidden = !bl;
-  if (bl) bx.innerHTML = `<b>SEAP a restricționat serverul nostru</b><p>Am oprit toate cererile din ${escapeHtml(new Date(bl.at).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. Anunțurile de mai jos sunt cele găsite înainte. Pe calculatorul tău SEAP merge normal.</p>`
+  if (bl) bx.innerHTML = `<b>SEAP a restricționat serverul nostru</b><p>Am oprit toate cererile din ${escapeHtml(new Date(bl.at).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. Anunțurile de mai jos sunt cele găsite înainte. Pe SEAP, în browser, poți intra ca de obicei.</p>`
     + (bl.msg ? `<details><summary>Mesajul primit de la SEAP</summary><div>${escapeHtml(bl.msg)}</div></details>` : '')
     + (myRole() === 'admin' ? '<button type="button" class="cp-btn" id="sp-probe">Verifică dacă s-a deblocat</button>' : '');
   const list = spFiltered();
