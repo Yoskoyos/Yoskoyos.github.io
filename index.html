@@ -1752,6 +1752,8 @@ html,body{overflow-x:hidden}
 .fi-foot{margin-top:10px;font-size:12px;color:var(--fg-3)}.fi-foot a{color:var(--fg-3)}
 .fi-empty{display:flex;flex-direction:column;gap:6px;padding:26px 18px;border:1px dashed var(--border);border-radius:14px;font-size:13.5px;color:var(--fg-2);text-align:center;align-items:center}.fi-empty b{color:var(--fg);font-size:15px}.fi-empty span{max-width:560px}
 @media(max-width:900px){.fi-vat-g{grid-template-columns:1fr}.fi-r{grid-template-columns:40px 1fr 96px;row-gap:4px}.fi-sel{grid-column:2/4;grid-row:2}}
+.sp-block{border:1px solid var(--warn);border-radius:12px;padding:12px 14px;margin:6px 0 10px;font-size:13px;line-height:1.5}
+.sp-block p{margin:4px 0 8px}.sp-block details{margin:0 0 10px}.sp-block summary{cursor:pointer;font-weight:600}.sp-block details div{margin-top:6px;opacity:.85;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -2037,9 +2039,10 @@ html,body{overflow-x:hidden}
         <div class="sp-chips" id="sp-st">
           <button class="sp-chip on" data-v="active">De văzut</button><button class="sp-chip" data-v="interest">⭐ Mă interesează</button><button class="sp-chip" data-v="applied">✔ Ofertat</button><button class="sp-chip" data-v="ignored">Ignorate</button><button class="sp-chip" data-v="over">Experiență peste 100.000</button>
         </div>
+        <div id="sp-block" class="sp-block" hidden></div>
         <div class="cm-hint" id="sp-info" style="margin:4px 2px 10px"></div>
         <div class="cl-list" id="sp-list"><div class="cl-empty">Se încarcă…</div></div>
-        <div class="cm-hint" style="margin-top:12px">Aplicația caută singură anunțurile pe e-licitatie.ro în fiecare dimineață, filtrate pe codurile CPV ale firmei. Furnizarea se caută în toată țara; serviciile și lucrările doar în București, Ilfov și județele la ~100 km (Giurgiu, Prahova, Dâmbovița, Teleorman, Ialomița, Călărași). Experiența similară e citită automat din fișa de date / caietul de sarcini — verifică-o mereu și tu în documentație. La 10:00 primești notificare pe telefon (și pe Telegram) cu anunțurile noi, iar tabul SEAP arată câte sunt noi. Butonul „Actualizează” e doar pentru o căutare în plus, când vrei tu.</div>
+        <div class="cm-hint" style="margin-top:12px">Aplicația caută singură anunțurile pe e-licitatie.ro în fiecare zi lucrătoare dimineața, filtrate pe codurile CPV ale firmei. Furnizarea se caută în toată țara; serviciile și lucrările doar în București, Ilfov și județele la ~100 km (Giurgiu, Prahova, Dâmbovița, Teleorman, Ialomița, Călărași). Experiența similară e citită automat din fișa de date / caietul de sarcini — verifică-o mereu și tu în documentație. La 10:00 primești notificare pe telefon (și pe Telegram) cu anunțurile noi, iar tabul SEAP arată câte sunt noi. Butonul „Actualizează” e doar pentru o căutare în plus, când vrei tu.</div>
       </div>
       </div>
       <div id="sp-view-bids" hidden>
@@ -5224,7 +5227,7 @@ async function loadHome(force) {
     get('quotes', '/ops/offers', r => { D.of2 = (r.offers || []).filter(x => x.status === 'sent').length; }),
     get('catalog', '/ops/shop-cfg', r => { D.or = (r.orders || []).filter(x => x.status === 'noua').length; D.or2 = (r.orders || []).filter(x => x.status === 'confirmata').length; }),
     get('clients', '/clients', r => { clients = r.clients || []; D.cl = clients.length; }),
-    get('seap', '/seap', r => { const now = Date.now(); D.se = (r.items || []).filter(x => x.status === 'new' && (!x.deadline || Date.parse(x.deadline) > now)).length; D.seBid = (r.items || []).filter(x => x.status === 'applied').length; D.seErr = r.lastErr || ''; }),
+    get('seap', '/seap', r => { const now = Date.now(); D.se = (r.items || []).filter(x => x.status === 'new' && (!x.deadline || Date.parse(x.deadline) > now)).length; D.seBid = (r.items || []).filter(x => x.status === 'applied').length; D.seErr = r.gate && r.gate.block ? '403' : (r.lastErr || ''); }),
     get('docs', '/company-docs', r => { const L = (r.docs || []).filter(x => x.expires).map(x => ({ x, s: cdState(x) })).sort((a, b) => a.s.n - b.s.n); D.dc = L.filter(o => o.s.cls !== 'ok').length; D.dcN = L[0] || null; }),
   ]);
   hmD = D; hmAt = Date.now(); hmBusy = false; renderHome();
@@ -8917,7 +8920,12 @@ function renderSeap() {
   const nNew = act.filter(it => it.firstSeen > seen).length;
   const b = qs('#sp-badge'); if (b) { b.textContent = nNew; b.style.display = nNew ? '' : 'none'; }
   const lr = seap.lastRun ? new Date(seap.lastRun).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'încă nu';
-  qs('#sp-info').innerHTML = (seap.running ? '⏳ Se caută anunțuri noi pe SEAP… (durează câteva minute)' : `Ultima verificare: <b>${escapeHtml(lr)}</b>`) + (seap.lastErr ? ` · <span style="color:var(--warn)">${escapeHtml(seap.lastErr)}</span>` : '') + ` · ${(seap.cpv || []).length} coduri CPV`;
+  const g = seap.gate || null, bl = g && g.block;
+  qs('#sp-info').innerHTML = (seap.running ? '⏳ Se caută anunțuri noi pe SEAP… (durează 10–20 de minute, rar, ca să nu încărcăm SEAP)' : `Ultima verificare: <b>${escapeHtml(lr)}</b>`) + (seap.lastErr && !bl ? ` · <span style="color:var(--warn)">${escapeHtml(seap.lastErr)}</span>` : '') + ` · ${(seap.cpv || []).length} coduri CPV` + (g ? ` · ${g.n} din maximum ${g.max} cereri azi` : '') + (seap.waiting ? ` · ${seap.waiting} anunțuri rămase pentru data viitoare` : '');
+  const bx = qs('#sp-block'); bx.hidden = !bl;
+  if (bl) bx.innerHTML = `<b>SEAP a restricționat serverul nostru</b><p>Am oprit toate cererile din ${escapeHtml(new Date(bl.at).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. Anunțurile de mai jos sunt cele găsite înainte. Pe calculatorul tău SEAP merge normal.</p>`
+    + (bl.msg ? `<details><summary>Mesajul primit de la SEAP</summary><div>${escapeHtml(bl.msg)}</div></details>` : '')
+    + (myRole() === 'admin' ? '<button type="button" class="cp-btn" id="sp-probe">Verifică dacă s-a deblocat</button>' : '');
   const list = spFiltered();
   if (!(seap.items || []).length) { qs('#sp-list').innerHTML = `<div class="cl-empty">${seap.lastRun ? 'Niciun anunț activ pe codurile CPV ale firmei.' : 'Prima căutare pe SEAP nu a rulat încă.' + (myRole() === 'admin' ? '<br>Apasă „Actualizează” ca să caut acum.' : '')}</div>`; return; }
   if (!list.length) { qs('#sp-list').innerHTML = '<div class="cl-empty">Niciun anunț în această listă.</div>'; return; }
@@ -9104,8 +9112,13 @@ qs('#sp-list').addEventListener('click', e => {
   if (id === 'sp-type') spType = b.dataset.v; else spSt = b.dataset.v; renderSeap();
 }));
 qs('#sp-search').addEventListener('input', () => renderSeap());
+qs('#sp-block').addEventListener('click', async e => {
+  const b = e.target.closest('#sp-probe'); if (!b) return; b.disabled = true; b.textContent = 'Verific…';
+  try { const r = await clApi('/seap/probe', { method: 'POST' }); toast(r.ok ? 'SEAP ne-a deblocat. Căutarea merge din nou singură, în zilele lucrătoare la 09:15.' : (r.error || 'Încă suntem blocați'), r.ok ? 'ok' : 'warn'); await loadSeap(true); }
+  catch (err) { toast(err.message, 'err'); renderSeap(); }
+});
 qs('#sp-refresh').addEventListener('click', async () => {
-  try { await clApi('/seap/refresh', { method: 'POST' }); toast('Caut anunțuri noi pe SEAP… durează câteva minute', 'ok'); if (seap) seap.running = true; renderSeap(); clearTimeout(spPoll); spPoll = setTimeout(() => loadSeap(true), 6000); }
+  try { await clApi('/seap/refresh', { method: 'POST' }); toast('Caut anunțuri noi pe SEAP… durează 10–20 de minute', 'ok'); if (seap) seap.running = true; renderSeap(); clearTimeout(spPoll); spPoll = setTimeout(() => loadSeap(true), 6000); }
   catch (e) { toast(e.message, 'err'); }
 });
 document.querySelectorAll('.nav-tab[data-tab="seap"]').forEach(t => t.addEventListener('click', () => { let v0 = 'ann'; try { v0 = localStorage.getItem('yca_sp_view') || 'ann'; } catch {} spSeenSnap = spSeen(); showSpView(v0 === 'bids' ? 'bids' : 'ann'); loadSeap(true).then(() => setTimeout(spMarkSeen, 1500)); }));

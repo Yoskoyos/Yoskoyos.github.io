@@ -58,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 14.9;
+const VERSION_NUM    = 15.0;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -3073,7 +3073,9 @@ function startNvrWeb() {
    Sursa: serviciul intern (nedocumentat) al e-licitatie.ro, folosit de site-ul public — se poate schimba fără anunț.
    Filtre: CPV-urile firmei, zona București + Ilfov + ~100 km, termen de depunere în viitor.
    Experiența similară: căutată în textul anunțului și în documente (fișa de date / caiet) cu pdftotext → none | ok (≤ 100.000 lei) | over | unknown.
-   Rulează din monitor: căutare o dată pe zi la 09:15 · alertă zilnică la 10:00 (Telegram + push). Stare: seap.json */
+   Rulează din monitor: o căutare pe zi lucrătoare la 09:15 (codurile principale zilnic, restul prin rotație) · alertă zilnică la 10:00. Stare: seap.json
+   Trafic redus intenționat (SEAP ne-a restricționat pentru volum): toate cererile trec prin seapReq → una câte una, cu pauză, cu limită pe zi,
+   iar la primul refuz (403/429) nu mai pleacă nimic până când administratorul apasă „Verifică dacă s-a deblocat”. Stare trafic: seap-gate.json */
 const SEAP_FILE = path.join(BASE_DIR, 'seap.json');
 const SEAP_HOST = 'www.e-licitatie.ro';
 const SEAP_CPV = { 12489: '32323500-8', 13840: '35125300-2', 13836: '35125000-6', 13818: '35120000-1', 13819: '35121000-8', 12511: '32333200-8', 17635: '51314000-6',
@@ -3082,12 +3084,14 @@ const SEAP_CPV = { 12489: '32323500-8', 13840: '35125300-2', 13836: '35125000-6'
   11953: '30200000-1', 11954: '30210000-4', 11963: '30213000-5', 11964: '30213100-6', 11965: '30213200-7', 11966: '30213300-8', 11969: '30214000-2', 11981: '30230000-0', 11997: '30233000-1', 12026: '30236000-2', 12039: '30237000-9',
   // rețele și telecomunicații (echipament, cabluri, instalare, întreținere)
   12567: '32400000-7', 12568: '32410000-0', 12570: '32412000-4', 12575: '32413100-2', 12582: '32421000-0', 12583: '32422000-7', 12585: '32424000-1', 12588: '32427000-2', 12589: '32428000-9', 12602: '32500000-8', 12604: '32520000-4', 12605: '32521000-1', 12606: '32522000-8', 12608: '32524000-2', 12623: '32550000-3', 12654: '32562000-0', 12658: '32570000-9', 12659: '32571000-6', 17033: '45314000-1', 17037: '45314300-4', 17038: '45314310-7', 17039: '45314320-0', 17455: '50312000-5', 17487: '50330000-7', 17630: '51300000-5', 17690: '51611100-9', 18503: '72700000-7', 18504: '72710000-0' };
+// codurile firmei (supraveghere, alarme, instalare, întreținere) — verificate zilnic; restul (IT, rețele) prin rotație
+const SEAP_CORE = new Set([12489, 13840, 13836, 13818, 13819, 12511, 17635, 17021, 17023, 17507, 17557, 19296, 18834, 12581, 11982]);
 const SEAP_COUNTIES = ['B', 'IF', 'GR', 'PH', 'DB', 'TR', 'IL', 'CL'];
 const SEAP_EXP_MAX = 100000;
 // zona contează doar la servicii și lucrări (execuție); la furnizare se iau anunțurile din toată țara
 const seapIsSupply = kind => /furnizare/i.test(String(kind || ''));
 const seapAreaOk = it => seapIsSupply(it.kind) || SEAP_COUNTIES.includes(it.county);
-const SEAP_RUN_AT = ['09:15'], SEAP_ALERT_AT = '10:00';
+const SEAP_RUN_AT = ['09:15'], SEAP_ALERT_AT = '10:00', SEAP_TRACK_AT = '12:00', SEAP_MAX_SEARCH = 45;
 const COUNTY_CODE = { 'bucuresti': 'B', 'municipiul bucuresti': 'B', 'ilfov': 'IF', 'giurgiu': 'GR', 'prahova': 'PH', 'dambovita': 'DB', 'teleorman': 'TR', 'ialomita': 'IL', 'calarasi': 'CL', 'arges': 'AG', 'buzau': 'BZ' };
 const seapNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function loadSeap() { try { const d = JSON.parse(fs.readFileSync(SEAP_FILE, 'utf8')); d.items = d.items || {}; d.ca = d.ca || {}; return d; } catch { return { items: {}, ca: {} }; } }
@@ -3096,18 +3100,56 @@ function saveSeap(d) { const tmp = SEAP_FILE + '.tmp'; fs.writeFileSync(tmp, JSO
 const seapJar = {};
 function seapCookies() { return Object.entries(seapJar).map(([k, v]) => k + '=' + v).join('; '); }
 async function seapSession() { if (!Object.keys(seapJar).length) { try { await seapReq('GET', 'pub', null, true); } catch {} } }
-function seapReq(method, p, body, bin) {
+const SEAP_GATE_FILE = path.join(BASE_DIR, 'seap-gate.json');
+const SEAP_MAX_DAY = 150, SEAP_MAX_AUTO = 90, SEAP_GAP_AUTO = +process.env.SEAP_GAP || 8000, SEAP_GAP_USER = +process.env.SEAP_GAP || 2000, SEAP_PROBE_EVERY = 12 * 3600e3;
+const seapDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+let seapGateMem = null;
+function seapGate() {
+  if (!seapGateMem) { try { seapGateMem = JSON.parse(fs.readFileSync(SEAP_GATE_FILE, 'utf8')) || {}; } catch { seapGateMem = {}; } }
+  if (seapGateMem.day !== seapDay()) Object.assign(seapGateMem, { day: seapDay(), n: 0 });
+  return seapGateMem;
+}
+function seapGateSave() { const tmp = SEAP_GATE_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(seapGateMem || {}), { mode: 0o600 }); fs.renameSync(tmp, SEAP_GATE_FILE); }
+const seapStop = msg => Object.assign(new Error(msg), { stop: true });   // e.stop → oprim toată treaba, nu trecem la cererea următoare
+const seapSoft = e => { if (e && e.stop) throw e; return null; };
+const seapAuto = () => !!(seapBusy || (seapTrackBusy && !seapTrackByUser));
+function seapGateCheck() {
+  const g = seapGate();
+  if (g.block) throw seapStop('SEAP a restricționat accesul serverului (HTTP ' + g.block.status + ')');
+  if (g.n >= SEAP_MAX_DAY || (seapAuto() && g.n >= SEAP_MAX_AUTO)) throw seapStop('Limita de cereri SEAP pe azi a fost atinsă — continuă mâine');
+}
+let seapChain = Promise.resolve(), seapLastAt = 0;
+function seapReq(method, p, body, bin, probe) {
+  const run = async () => {
+    if (!probe) seapGateCheck();
+    const wait = seapLastAt + (seapAuto() ? SEAP_GAP_AUTO : SEAP_GAP_USER) - Date.now(); if (wait > 0) await sleep(wait);
+    const g = seapGate(); g.n = (g.n || 0) + 1; seapGateSave();
+    try { return await seapSend(method, p, body, bin); }
+    catch (e) {
+      const t = seapNorm(e.body || ''), told = /restrictionat|trafic automat/.test(t);
+      // un fișier cu link expirat poate da și el 403 → îl socotim blocaj doar dacă mesajul o spune
+      if (e.status === 429 || told || (e.status === 403 && !bin)) {
+        const b = seapGate(); b.block = { at: Date.now(), status: e.status || 200, msg: String(e.body || '').slice(0, 2000) }; seapGateSave();
+        console.error('[seap] OPRIT:', b.block.status, b.block.msg.slice(0, 300)); throw seapStop('SEAP a restricționat accesul serverului (HTTP ' + b.block.status + ')');
+      }
+      throw e;
+    } finally { seapLastAt = Date.now(); }
+  };
+  const res = seapChain.then(run); seapChain = res.catch(() => {}); return res;
+}
+const seapBody = buf => buf.toString('utf8').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+function seapSend(method, p, body, bin) {
   return new Promise((resolve, reject) => {
     const data = body ? JSON.stringify(body) : null;
     const rq = https.request({ host: SEAP_HOST, path: '/' + p.replace(/^\//, ''), method, timeout: 45000,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; YCA-SEAP/1.0)', Accept: bin ? '*/*' : 'application/json', Referer: 'https://www.e-licitatie.ro/pub', ...(Object.keys(seapJar).length ? { Cookie: seapCookies() } : {}),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; YCA-SEAP/1.1; +https://supraveghere24h.ro; contact@supraveghere24h.ro)', Accept: bin ? '*/*' : 'application/json', Referer: 'https://www.e-licitatie.ro/pub', ...(Object.keys(seapJar).length ? { Cookie: seapCookies() } : {}),
         ...(data ? { 'Content-Type': 'application/json;charset=UTF-8', 'Content-Length': Buffer.byteLength(data) } : {}) } }, r => {
       for (const c of [].concat(r.headers['set-cookie'] || [])) { const m = /^([^=;\s]+)=([^;]*)/.exec(c); if (m) seapJar[m[1]] = m[2]; }
       const ch = []; let n = 0; r.on('data', d => { n += d.length; if (n < 40e6) ch.push(d); });
       r.on('end', () => { const buf = Buffer.concat(ch);
-        if (r.statusCode >= 300) return reject(new Error('SEAP HTTP ' + r.statusCode + (r.statusCode < 400 && r.headers.location ? ' → ' + String(r.headers.location).slice(0, 80) : '')));
+        if (r.statusCode >= 300) return reject(Object.assign(new Error('SEAP HTTP ' + r.statusCode + (r.statusCode < 400 && r.headers.location ? ' → ' + String(r.headers.location).slice(0, 80) : '')), { status: r.statusCode, body: seapBody(buf) }));
         if (bin) return resolve({ buf, name: decodeURIComponent(((/filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(r.headers['content-disposition'] || '') || [])[1]) || '') });
-        try { resolve(JSON.parse(buf.toString('utf8') || 'null')); } catch { reject(new Error('Răspuns invalid de la SEAP (' + (r.headers['content-type'] || '?') + ': ' + buf.toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + ')')); } });
+        try { resolve(JSON.parse(buf.toString('utf8') || 'null')); } catch { const t = seapBody(buf); reject(Object.assign(new Error('Răspuns invalid de la SEAP (' + (r.headers['content-type'] || '?') + ': ' + t.slice(0, 80) + ')'), { body: t })); } });
     });
     rq.on('timeout', () => rq.destroy(new Error('SEAP nu răspunde')));
     rq.on('error', reject); if (data) rq.write(data); rq.end();
@@ -3117,14 +3159,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function seapCaCounty(st, nameAndFN) {
   const cif = ((/^(?:RO\s*)?(\d{2,10})\s*-/i.exec(String(nameAndFN || '').trim()) || [])[1]) || '';
   if (!cif) return { cif: '', county: '', city: '' };
-  if (st.ca[cif]) return st.ca[cif];
+  if (st.ca[cif] && st.ca[cif].county !== undefined) return st.ca[cif];
   let out = { cif, county: '', city: '' };
   try {
     const s = await seapReq('GET', `api-pub/ComboPub/searchContractingAuthorities?pageIndex=0&pageSize=5&filter=${cif}`);
     const it = (s && s.items || [])[0];
     if (it) { const v = await seapReq('GET', `api-pub/Entity/getCAEntityView/${it.id}`); out = { cif, county: COUNTY_CODE[seapNorm(v && v.county)] || seapNorm(v && v.county).toUpperCase().slice(0, 3), city: (v && v.city) || '' }; }
-  } catch {}
-  st.ca[cif] = out; return out;
+  } catch (e) { seapSoft(e); return out; }
+  st.ca[cif] = { ...(st.ca[cif] || {}), ...out }; return out;
 }
 // text din documente: PDF direct sau scos din semnătura .p7s/.p7m; Word (.docx) din XML
 function seapUnsign(buf) {
@@ -3161,7 +3203,7 @@ function seapLotsFrom(text) {
 }
 async function seapFisaText(it) {
   const { docs } = await seapDocs(it); let text = '';
-  for (const d of docs.filter(d => /fisa|fișa|instructiuni|instrucțiuni/i.test(d.name)).slice(0, 2)) { try { const f = await seapReq('GET', d.url, null, true); text += '\n' + seapText(f.buf, d.name); } catch {} await sleep(300); }
+  for (const d of docs.filter(d => /fisa|fișa|instructiuni|instrucțiuni/i.test(d.name)).slice(0, 1)) { try { const f = await seapReq('GET', d.url, null, true); text += '\n' + seapText(f.buf, d.name); } catch (e) { seapSoft(e); } }
   return text;
 }
 function seapExp(text) {
@@ -3187,50 +3229,65 @@ async function seapDocs(it) {
     const f = await seapReq('GET', `api-pub/NoticeCommon/GetDfNoticeSectionFiles/?initNoticeId=${it.id}&sysNoticeTypeId=17`);
     const docs = []; for (const k of ['dfNoticeDocs', 'contractingStrategyDocs', 'decisionDocs']) for (const d of (f && f[k]) || []) docs.push({ name: d.noticeDocumentName, url: d.noticeDocumentUrl });
     return { docs };
-  } catch { return { docs: [] }; }
+  } catch (e) { seapSoft(e); return { docs: [] }; }
 }
 let seapBusy = null;
 async function seapRun(db, reason) {
   if (seapBusy) return seapBusy;
   seapBusy = (async () => {
     const st = loadSeap(); const now = Date.now(); const since = new Date(now - 30 * 864e5).toISOString(); const found = new Map();
-    let errs = 0; const errMsg = {};
-    for (const [cid, code] of Object.entries(SEAP_CPV)) {
-      try {
-        const da = await seapReq('POST', 'api-pub/AdvNoticeCommon/GetAdvNoticeList/', { pageSize: 100, pageIndex: 0, publicationDateStart: since, cpvCodeId: +cid, sysNoticeStateId: 2 });
-        for (const x of (da && da.items) || []) if (!/^anulare/i.test(x.contractObject || '')) found.set('da:' + x.advNoticeId, { key: 'da:' + x.advNoticeId, type: 'da', id: x.advNoticeId, no: x.noticeNo, title: x.contractObject, ca: String(x.contractingAuthority || '').replace(/^(RO\s*)?\d+\s*/, ''), cpv: x.cpvCode, value: x.estimatedValue || x.maxEstimatedValue || null, deadline: x.tenderReceiptDeadline, published: x.publicationDate, kind: x.sysAcquisitionContractType || '' });
-        await sleep(400);
-        const sp = await seapReq('POST', 'api-pub/NoticeCommon/GetCNoticeList/', { sysNoticeTypeIds: [17], sortProperties: [], pageSize: 100, pageIndex: 0, startPublicationDate: since, sysProcedureStateId: 2, cPVId: +cid });
-        for (const x of (sp && sp.items) || []) found.set('sp:' + x.cNoticeId, { key: 'sp:' + x.cNoticeId, type: 'sp', id: x.cNoticeId, no: x.noticeNo, title: x.contractTitle, caFN: x.contractingAuthorityNameAndFN, ca: String(x.contractingAuthorityNameAndFN || '').replace(/^(RO\s*)?\d+\s*-\s*/, ''), cpv: x.cpvCodeAndName, value: x.estimatedValueRon || null, deadline: x.maxTenderReceiptDeadline || x.minTenderReceiptDeadline, published: x.noticeStateDate, kind: (x.sysAcquisitionContractType || {}).text || '', hasLots: !!x.hasLots });
-        await sleep(400);
-      } catch (e) { errs++; errMsg[e.message] = (errMsg[e.message] || 0) + 1; console.error('[seap]', code, e.message); }
+    let errs = 0, done = 0, stop = ''; const errMsg = {};
+    // ce verificăm azi: anunțurile publicitare (termen scurt) — codurile principale la fiecare rundă, restul la ~3 zile; procedurile simplificate (termen de 10+ zile) — la ~5 zile
+    st.seen = st.seen || {}; const H = 3600e3, plan = [];
+    for (const [cid, code] of Object.entries(SEAP_CPV)) for (const type of ['da', 'sp']) {
+      const core = type === 'da' && SEAP_CORE.has(+cid), every = core ? 12 * H : type === 'da' ? 68 * H : 116 * H, age = now - (st.seen[type + cid] || 0);
+      if (age >= every) plan.push({ cid, code, type, core, w: age / every });
     }
+    plan.sort((x, y) => (y.core - x.core) || (y.w - x.w));
+    for (const q of (st.queue || [])) found.set(q.key, q);   // găsite data trecută, dar rămase neprocesate
+    for (const { cid, code, type } of plan.slice(0, SEAP_MAX_SEARCH)) {
+      try {
+        if (type === 'da') {
+          const da = await seapReq('POST', 'api-pub/AdvNoticeCommon/GetAdvNoticeList/', { pageSize: 100, pageIndex: 0, publicationDateStart: since, cpvCodeId: +cid, sysNoticeStateId: 2 });
+          for (const x of (da && da.items) || []) if (!/^anulare/i.test(x.contractObject || '')) found.set('da:' + x.advNoticeId, { key: 'da:' + x.advNoticeId, type: 'da', id: x.advNoticeId, no: x.noticeNo, title: x.contractObject, ca: String(x.contractingAuthority || '').replace(/^(RO\s*)?\d+\s*/, ''), cpv: x.cpvCode, value: x.estimatedValue || x.maxEstimatedValue || null, deadline: x.tenderReceiptDeadline, published: x.publicationDate, kind: x.sysAcquisitionContractType || '' });
+        } else {
+          const sp = await seapReq('POST', 'api-pub/NoticeCommon/GetCNoticeList/', { sysNoticeTypeIds: [17], sortProperties: [], pageSize: 100, pageIndex: 0, startPublicationDate: since, sysProcedureStateId: 2, cPVId: +cid });
+          for (const x of (sp && sp.items) || []) found.set('sp:' + x.cNoticeId, { key: 'sp:' + x.cNoticeId, type: 'sp', id: x.cNoticeId, no: x.noticeNo, title: x.contractTitle, caFN: x.contractingAuthorityNameAndFN, ca: String(x.contractingAuthorityNameAndFN || '').replace(/^(RO\s*)?\d+\s*-\s*/, ''), cpv: x.cpvCodeAndName, value: x.estimatedValueRon || null, deadline: x.maxTenderReceiptDeadline || x.minTenderReceiptDeadline, published: x.noticeStateDate, kind: (x.sysAcquisitionContractType || {}).text || '', hasLots: !!x.hasLots });
+        }
+        st.seen[type + cid] = now; done++;
+      } catch (e) { if (e.stop) { stop = e.message; break; } errs++; errMsg[e.message] = (errMsg[e.message] || 0) + 1; console.error('[seap]', code, e.message);
+        if (errs >= 5) { stop = 'SEAP nu răspunde corect — m-am oprit'; break; } }
+    }
+    st.queue = [];
     let added = 0;
     for (const [k, x] of found) {
       let old = st.items[k];
       if (old && !old.inArea && seapIsSupply(x.kind || old.kind)) { delete st.items[k]; old = null; }   // furnizare din afara zonei, găsită înainte de regula nouă → o procesăm din nou
       if (old) { Object.assign(old, { title: x.title, value: x.value, deadline: x.deadline, hasLots: x.hasLots });
-        if (x.type === 'sp' && x.hasLots && !old.lots && !old.lotsTried && old.inArea) { old.lotsTried = Date.now(); try { old.lots = seapLotsFrom(await seapFisaText(old)); } catch {} }
+        if (!stop && x.type === 'sp' && x.hasLots && !old.lots && !old.lotsTried && old.inArea) { try { old.lots = seapLotsFrom(await seapFisaText(old)); old.lotsTried = Date.now(); } catch (e) { if (!e.stop) old.lotsTried = Date.now(); } }
         continue; }
       if (x.deadline && Date.parse(x.deadline) < now) continue;
+      if (stop) { st.queue.push(x); continue; }   // ne-am oprit → le luăm data viitoare
+      try {
       const it = { ...x, firstSeen: now, status: 'new', url: x.type === 'da' ? `https://www.e-licitatie.ro/pub/notices/adv-notices/view/${x.id}` : `https://www.e-licitatie.ro/pub/notices/simplified-notice/v1/view/${x.id}` };
       const { v, docs } = await seapDocs(it); it.docs = docs;
       if (x.type === 'da' && v && v.noticeEntityAddress) { const a = v.noticeEntityAddress; it.county = (a.county && a.county.localeKey) || COUNTY_CODE[seapNorm(a.county && a.county.text)] || ''; it.city = a.city || ''; }
+      else if (seapIsSupply(x.kind)) { const c = st.ca[((/^(?:RO\s*)?(\d{2,10})\s*-/i.exec(String(x.caFN || '').trim()) || [])[1]) || ''] || {}; it.county = c.county || ''; it.city = c.city || ''; }   // la furnizare zona nu contează → nu mai întrebăm SEAP
       else { const c = await seapCaCounty(st, x.caFN); it.county = c.county; it.city = c.city; }
       it.inArea = seapAreaOk(it);
       if (it.inArea) {
         let text = x.type === 'da' && v ? [v.contractDescription, v.participationConditions, v.contractRelatedConditions, v.additionalInformation].join('\n') : '';
-        const pick = docs.filter(d => x.type === 'da' || /fisa|fișa|instructiuni|instrucțiuni|caiet|documentatie|documentație/i.test(d.name)).slice(0, 3);
-        for (const d of pick) { try { const f = await seapReq('GET', d.url, null, true); text += '\n' + seapText(f.buf, d.name); } catch {} await sleep(300); }
+        const pick = docs.filter(d => x.type === 'da' || /fisa|fișa|instructiuni|instrucțiuni|caiet|documentatie|documentație/i.test(d.name)).sort((p, q) => /fisa|fișa/i.test(q.name) - /fisa|fișa/i.test(p.name)).slice(0, 1);
+        for (const d of pick) { try { const f = await seapReq('GET', d.url, null, true); text += '\n' + seapText(f.buf, d.name); } catch (e) { seapSoft(e); } }
         it.exp = seapExp(text);
         if (x.type === 'sp' && x.hasLots) it.lots = seapLotsFrom(text);
       } else it.exp = { status: 'unknown' };
       st.items[k] = it; added++;
-      await sleep(300);
+      } catch (e) { if (e.stop) { stop = e.message; st.queue.push(x); } else console.error('[seap]', x.no, e.message); }
     }
     for (const [k, it] of Object.entries(st.items)) if (it.status !== 'applied' && it.deadline && Date.parse(it.deadline) < now - 7 * 864e5) delete st.items[k];   // cele ofertate de noi rămân pentru totdeauna   // păstrăm o săptămână după termen
     { const cur = loadSeap(); for (const [k, x] of Object.entries(cur.items)) if (st.items[k]) { for (const f of ['analysis', 'status', 'note', 'bid', 'track', 'files']) if (x[f] !== undefined) st.items[k][f] = x[f]; } }   // păstrăm ce s-a schimbat între timp (stare, analiză)
-    st.lastRun = now; st.lastErr = errs ? `${errs} căutări eșuate: ${Object.entries(errMsg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([m]) => m).join(' · ').slice(0, 220)}` : ''; st.lastReason = reason || '';
+    if (done) st.lastRun = now; st.lastErr = stop ? stop : errs ? `${errs} căutări eșuate: ${Object.entries(errMsg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([m]) => m).join(' · ').slice(0, 220)}` : ''; st.lastReason = reason || '';
     saveSeap(st);
     return { added, total: Object.keys(st.items).length, errs };
   })().finally(() => { seapBusy = null; });
@@ -3242,9 +3299,14 @@ async function seapTick(db) {
   const hm = new Date().toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false });
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
   const st0 = loadSeap();
+  const g = seapGate(), wd = new Date(today + 'T12:00:00Z').getUTCDay(), work = wd > 0 && wd < 6;   // sâmbăta și duminica nu întrebăm SEAP
+  if (g.block && !g.block.told) {
+    g.block.told = true; seapGateSave(); const owner = quoteOwner(db);
+    if (owner) { try { await notifyOwner(db, owner, `🏛 <b>SEAP a restricționat serverul</b>\nAm oprit toate cererile către SEAP. Vezi mesajul lor în aplicație.${g.block.msg ? '\n\n<i>' + escHtml(g.block.msg.slice(0, 400)) + '</i>' : ''}`, '/?tab=seap'); } catch {} }
+  }
   const slot = [...SEAP_RUN_AT].reverse().find(s => hm >= s);
-  if (slot && st0.lastSlot !== today + ' ' + slot) { const s2 = loadSeap(); s2.lastSlot = today + ' ' + slot; saveSeap(s2); seapRun(db, 'program ' + slot).catch(e => console.error('[seap]', e.message)); return; }
-  if (hm >= '08:00' && hm < '21:30' && !seapBusy && !seapTrackBusy && Date.now() - (st0.lastTrack || 0) > (Object.values(st0.items).some(x => x.status === 'applied' && !seapFinal(x) && x.deadline && Date.parse(x.deadline) > Date.now() - 864e5) ? 3600e3 : SEAP_TRACK_EVERY)) { seapTrack(db).catch(e => console.error('[seap-track]', e.message)); return; }
+  if (work && !g.block && slot && st0.lastSlot !== today + ' ' + slot) { const s2 = loadSeap(); s2.lastSlot = today + ' ' + slot; saveSeap(s2); seapRun(db, 'program ' + slot).catch(e => console.error('[seap]', e.message)); return; }
+  if (work && !g.block && hm >= SEAP_TRACK_AT && hm < '21:30' && !seapBusy && !seapTrackBusy && st0.lastTrackDay !== today) { const s2 = loadSeap(); s2.lastTrackDay = today; saveSeap(s2); seapTrack(db).catch(e => console.error('[seap-track]', e.message)); return; }
   if (hm >= SEAP_ALERT_AT && st0.lastAlertDay !== today && !seapBusy) {
     const st = loadSeap(); st.lastAlertDay = today;
     const since = st.lastAlertAt || 0;
@@ -3254,7 +3316,7 @@ async function seapTick(db) {
     const fmtV = v => v ? Math.round(v).toLocaleString('ro-RO') + ' lei' : 'valoare nespecificată';
     const fmtD = d => d ? new Date(d).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
     const expL = e => e.status === 'none' ? 'fără experiență similară' : e.status === 'ok' ? `experiență ${fmtV(e.amount)}` : 'experiență: de verificat';
-    const lines = fresh.slice(0, 12).map(it => `• <b>${escHtml(it.title.slice(0, 120))}</b>\n  ${escHtml(it.ca.slice(0, 80))} (${escHtml(it.city || it.county)}) · ${it.type === 'da' ? 'achiziție directă' : 'procedură simplificată'}\n  ${fmtV(it.value)} · termen ${fmtD(it.deadline)} · ${expL(it.exp)}`);
+    const lines = fresh.slice(0, 12).map(it => `• <b>${escHtml(it.title.slice(0, 120))}</b>\n  ${escHtml(it.ca.slice(0, 80))} ${it.city || it.county ? '(' + escHtml(it.city || it.county) + ')' : ''} · ${it.type === 'da' ? 'achiziție directă' : 'procedură simplificată'}\n  ${fmtV(it.value)} · termen ${fmtD(it.deadline)} · ${expL(it.exp)}`);
     try { await notifyOwner(db, owner, `🏛 <b>SEAP: ${fresh.length} ${fresh.length === 1 ? 'anunț nou' : 'anunțuri noi'}</b>\n\n${lines.join('\n\n')}${fresh.length > 12 ? `\n\n… și încă ${fresh.length - 12} în aplicație` : ''}`, '/?tab=seap'); } catch {}
   }
 }
@@ -3266,6 +3328,7 @@ async function seapDownloadAll(it, maxFiles) {
     const d = docs[i];
     try { const f = await seapReq('GET', d.url, null, true); out.push({ name: d.name || f.name || 'document', buf: f.buf }); }
     catch (e) {
+      if (e.stop) { if (!out.length) throw e; out.push({ name: d.name || 'document', err: e.message, url: d.url }); break; }
       if (!retried) { retried = true; for (const k of Object.keys(seapJar)) delete seapJar[k]; docs = await get(); i--; continue; }
       out.push({ name: d.name || 'document', err: e.message, url: d.url });
     }
@@ -3600,7 +3663,7 @@ async function seapAnalyze(db, key, owner) {
     set({ status: 'running', step: 'Descarc documentația de pe SEAP…', startedAt: Date.now(), error: '' });
     let detail = '';
     if (it.type === 'da') { try { const v = await seapReq('GET', `api-pub/PUBLICAdvNotice/getForView/${it.id}`);
-      detail = ['Descriere contract: ' + (v.contractDescription || ''), 'Condiții de participare: ' + (v.participationConditions || ''), 'Condiții referitoare la contract: ' + (v.contractRelatedConditions || ''), 'Criterii de atribuire: ' + (v.awardingCriteria || v.awardCriteria || ''), 'Informații suplimentare: ' + (v.additionalInformation || '')].join('\n'); } catch {} }
+      detail = ['Descriere contract: ' + (v.contractDescription || ''), 'Condiții de participare: ' + (v.participationConditions || ''), 'Condiții referitoare la contract: ' + (v.contractRelatedConditions || ''), 'Criterii de atribuire: ' + (v.awardingCriteria || v.awardCriteria || ''), 'Informații suplimentare: ' + (v.additionalInformation || '')].join('\n'); } catch (e) { seapSoft(e); } }
     const files = await seapDownloadAll(it, 40);
     set({ step: `Citesc ${files.length} documente…` });
     const scans = [], texts = [];
@@ -3663,14 +3726,13 @@ function seapBid(b) {
     winnerPrice: Math.max(0, num(b.winnerPrice)) || null, winner: str(b.winner, 200), notes: str(b.notes, 2000), updatedAt: Date.now() };
 }
 /* ═════════════ Urmărirea licitațiilor ofertate („Licitațiile noastre”): anulare, atribuire, câștigător ═════════════
-   Rulează din seapTick: la 1 oră cât timp termenul e deschis (sau a trecut de < 1 zi), apoi la ~3 ore (08–21). Orice modificare a anunțului (termen, valoare, erată, texte, documente noi) → alertă. Doar pentru cele cu status 'applied' și rezultat încă „în evaluare”.
+   Rulează din seapTick: o dată pe zi lucrătoare, după 12:00 (la 14 zile după termen — la 3 zile). Orice modificare a anunțului (termen, valoare, erată, texte, documente noi) → alertă. Doar pentru cele cu status 'applied' și rezultat încă „în evaluare”.
    • anunț publicitar (ADV, achiziție directă): anularea = o versiune nouă a anunțului cu „anulat/anulare”;
      atribuirea = achiziția directă (DA) făcută de aceeași autoritate după anunț — la noi (comandă de acceptat / acceptată)
      sau la alt furnizor cu obiect asemănător (pierdută, cu câștigătorul și prețul).
    • procedură simplificată (SCN/CN): starea procedurii (anulată / suspendată / atribuită) + anunțul de atribuire cu câștigătorul și valoarea.
    SEAP nu publică raportul procedurii sau respingerea ofertei noastre — acelea vin pe e-mail / în SEAP. */
 const SEAP_OUR_CUI = String(process.env.SEAP_CUI || '45211628');
-const SEAP_TRACK_EVERY = 3 * 3600e3;
 const seapFinal = it => it.bid && ['castigat', 'pierdut', 'anulat', 'retras'].includes(it.bid.result);
 const seapWords = s => new Set(seapNorm(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !/^(pentru|achizitie|achizitia|furnizare|servicii|lucrari|materiale|produse|necesare|conform|privind|diverse|unitatea|militara)$/.test(w)));
 function seapSim(a, b) { const A = seapWords(a), B = seapWords(b); if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size); }
@@ -3678,7 +3740,7 @@ const seapCpv8 = s => (/(\d{8})/.exec(String(s || '')) || [])[1] || '';
 async function seapCaId(st, cif) {
   if (!cif) return null; st.ca[cif] = st.ca[cif] || {};
   if (st.ca[cif].id) return st.ca[cif].id;
-  try { const s = await seapReq('GET', `api-pub/ComboPub/searchContractingAuthorities?pageIndex=0&pageSize=5&filter=${cif}`); const x = (s && s.items || [])[0]; if (x) st.ca[cif].id = x.id; } catch {}
+  try { const s = await seapReq('GET', `api-pub/ComboPub/searchContractingAuthorities?pageIndex=0&pageSize=5&filter=${cif}`); const x = (s && s.items || [])[0]; if (x) st.ca[cif].id = x.id; } catch (e) { seapSoft(e); }
   return st.ca[cif].id || null;
 }
 // ce urmărim: tipul + id-urile SEAP (și pentru cele adăugate de mână, după numărul anunțului)
@@ -3712,7 +3774,7 @@ async function seapTrackOne(st, it) {
     const vers = ((r && r.items) || []).filter(y => y.noticeNo === t.no).sort((a, b) => b.advNoticeId - a.advNoticeId);
     const last = vers[0];
     if (last) {
-      const v = await seapReq('GET', `api-pub/PUBLICAdvNotice/getForView/${last.advNoticeId}`).catch(() => null);
+      const v = await seapReq('GET', `api-pub/PUBLICAdvNotice/getForView/${last.advNoticeId}`).catch(seapSoft);
       const txt = seapNorm([last.contractObject, v && v.contractDescription, v && v.additionalInformation].join(' '));
       if (/\banulat[ae]?\b|\banularea\b|\banulare\b|\bse anuleaza\b/.test(txt)) ev.push({ id: 'anulat', type: 'anulat', text: 'Anunțul a fost <b>anulat</b> de autoritate.' + (v && v.additionalInformation ? '\n<i>' + escHtml(String(v.additionalInformation).slice(0, 300)) + '</i>' : ''), set: { result: 'anulat' } });
       if (v) snap = { ver: last.advNoticeId, deadline: v.tenderReceiptDeadline || last.tenderReceiptDeadline || '', value: v.estimatedValue || last.estimatedValue || null,
@@ -3720,10 +3782,10 @@ async function seapTrackOne(st, it) {
         docs: v.documentName ? [String(v.documentName)] : [] };
     }
     // atribuire: achizițiile directe ale autorității după anunț
-    if (t.caId && !ev.some(e => e.type === 'anulat')) {
+    if (t.caId && !ev.some(e => e.type === 'anulat') && !(snap && snap.deadline && Date.parse(snap.deadline) > Date.now())) {   // cât e deschis termenul nu are ce să fie atribuit
       const since = Date.parse(t.published || 0) || 0, rows = [];
       for (const ongoing of [true, false]) {
-        const d = await seapReq('POST', 'api-pub/DirectAcquisitionCommon/GetDirectAcquisitionList/', { pageSize: 100, pageIndex: 0, showOngoingDa: ongoing, contractingAuthorityId: t.caId }).catch(() => null);
+        const d = await seapReq('POST', 'api-pub/DirectAcquisitionCommon/GetDirectAcquisitionList/', { pageSize: 100, pageIndex: 0, showOngoingDa: ongoing, contractingAuthorityId: t.caId }).catch(seapSoft);
         for (const x of (d && d.items) || []) if (Date.parse(x.publicationDate) >= since) rows.push(x);
         await sleep(300);
       }
@@ -3751,20 +3813,20 @@ async function seapTrackOne(st, it) {
     const x = ((r && r.items) || []).find(y => y.noticeNo === t.no);
     if (x) {
       const ps = (x.sysProcedureState || {}).id;
-      const f = await seapReq('GET', `api-pub/NoticeCommon/GetDfNoticeSectionFiles/?initNoticeId=${t.ref}&sysNoticeTypeId=17`).catch(() => null);
+      const f = await seapReq('GET', `api-pub/NoticeCommon/GetDfNoticeSectionFiles/?initNoticeId=${t.ref}&sysNoticeTypeId=17`).catch(seapSoft);
       const docs = []; for (const k of ['dfNoticeDocs', 'contractingStrategyDocs', 'decisionDocs', 'duaeDocs']) for (const d of (f && f[k]) || []) docs.push(String(d.noticeDocumentName || ''));
-      const chg = await seapReq('POST', 'api-pub/ENotice/GetAllNoticeChanges/', { initNoticeId: t.ref, sysNoticeTypeId: 17, pageIndex: 0, pageSize: 50 }).catch(() => null);
-      snap = { deadline: x.maxTenderReceiptDeadline || x.minTenderReceiptDeadline || '', value: x.estimatedValueRon || null, errata: x.errataNo || 0, changes: (chg && chg.total) || 0, docs: f ? docs : null };
+      const chg = await seapReq('POST', 'api-pub/ENotice/GetAllNoticeChanges/', { initNoticeId: t.ref, sysNoticeTypeId: 17, pageIndex: 0, pageSize: 50 }).catch(seapSoft);
+      snap = { deadline: x.maxTenderReceiptDeadline || x.minTenderReceiptDeadline || '', value: x.estimatedValueRon || null, errata: x.errataNo || 0, changes: chg ? chg.total || 0 : (((it.track || {}).snap || {}).changes || 0), docs: f ? docs : null };
       if (x.hasAppeal) ev.push({ id: 'contestatie', type: 'contestatie', text: '⚖️ Procedura are o <b>contestație</b> depusă (CNSC) — termenele se pot decala.' });
       if (ps === 3) ev.push({ id: 'anulat', type: 'anulat', text: 'Procedura a fost <b>anulată</b> de autoritate.', set: { result: 'anulat' } });
       if (ps === 4) ev.push({ id: 'suspendat-' + String(x.noticeStateDate || '').slice(0, 10), type: 'suspendat', text: '⏸ Procedura a fost <b>suspendată</b> (de obicei din cauza unei contestații).' });
       if (ps === 5) {
         let done = false;
         if (t.caId) {
-          const ca = await seapReq('POST', 'api-pub/NoticeCommon/GetCANoticeList/', { sysNoticeTypeIds: [], sortProperties: [], pageSize: 50, pageIndex: 0, contractingAuthorityId: t.caId, startPublicationDate: t.published || null }).catch(() => null);
+          const ca = await seapReq('POST', 'api-pub/NoticeCommon/GetCANoticeList/', { sysNoticeTypeIds: [], sortProperties: [], pageSize: 50, pageIndex: 0, contractingAuthorityId: t.caId, startPublicationDate: t.published || null }).catch(seapSoft);
           const can = ((ca && ca.items) || []).find(y => y.procedureId && y.procedureId === (t.procedureId || x.procedureId));
           if (can) {
-            const c = await seapReq('POST', 'api-pub/C_PUBLIC_CANotice/GetCANoticeContracts/', { caNoticeId: can.caNoticeId, sortOrder: [], skip: 0, take: 50 }).catch(() => null);
+            const c = await seapReq('POST', 'api-pub/C_PUBLIC_CANotice/GetCANoticeContracts/', { caNoticeId: can.caNoticeId, sortOrder: [], skip: 0, take: 50 }).catch(seapSoft);
             const cs = (c && c.items) || [];
             const ws = cs.map(k => ({ name: k.winnerCaption || ((k.winners || [])[0] || {}).name || '', cifs: (k.winners || []).map(w => String(w.fiscalNumber || '').replace(/\D/g, '')), val: k.defaultCurrencyContractValue || k.contractValue }));
             const ours = ws.find(w => w.cifs.includes(SEAP_OUR_CUI));
@@ -3801,16 +3863,17 @@ async function seapTrackOne(st, it) {
   return { t, ev, snap };
 }
 const seapHash = s => crypto.createHash('sha1').update(String(s || '').replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12);
-let seapTrackBusy = null;
+let seapTrackBusy = null, seapTrackByUser = false;
 async function seapTrack(db, opt = {}) {
   if (seapTrackBusy) return seapTrackBusy;
+  seapTrackByUser = !!opt.user; let stop = '';
   seapTrackBusy = (async () => {
     const st = loadSeap(); const now = Date.now(); const out = {};
     const list = Object.values(st.items).filter(it => it.status === 'applied' && !seapFinal(it) && (!opt.key || it.key === opt.key)
-      && (!it.deadline || Date.parse(it.deadline) > now - 180 * 864e5));
+      && (!it.deadline || Date.parse(it.deadline) > now - 180 * 864e5)
+      && (opt.user || !it.deadline || Date.parse(it.deadline) > now - 14 * 864e5 || now - ((it.track || {}).lastCheck || 0) > 68 * 3600e3));
     for (const it of list) {
-      try { out[it.key] = await seapTrackOne(st, it); } catch (e) { out[it.key] = { err: e.message }; console.error('[seap-track]', it.no, e.message); }
-      await sleep(500);
+      try { out[it.key] = await seapTrackOne(st, it); } catch (e) { if (e.stop) { stop = e.message; break; } out[it.key] = { err: e.message }; console.error('[seap-track]', it.no, e.message); }
     }
     // aplicăm pe starea proaspătă (între timp poate s-a schimbat ceva din aplicație)
     const cur = loadSeap(); cur.ca = { ...cur.ca, ...st.ca }; const alerts = [];
@@ -3832,8 +3895,8 @@ async function seapTrack(db, opt = {}) {
         try { await notifyOwner(db, owner, `🏛 <b>Licitațiile noastre</b> · ${escHtml(it.no || '')}\n<b>${escHtml(String(it.title).slice(0, 140))}</b>\n${escHtml(String(it.ca || '').slice(0, 90))}\n\n${e.text}`, '/?tab=seap&view=bids'); } catch {}
       }
     }
-    return { checked: list.length, events: alerts.length };
-  })().finally(() => { seapTrackBusy = null; });
+    return { checked: Object.keys(out).length, events: alerts.length, stop };
+  })().finally(() => { seapTrackBusy = null; seapTrackByUser = false; });
   return seapTrackBusy;
 }
 // documentele depuse de noi la o licitație: seap-files/<cheie>/<id>.<ext> (doar pe server)
@@ -3851,7 +3914,7 @@ async function handleSeap(req, res, pathname, parsed) {
     const lite = items.map(it => { if (!it.analysis) return it; const an = it.analysis;
       const status = an.status === 'running' && !aiJobs.has(it.key) ? 'error' : an.status;
       return { ...it, analysis: { status, step: an.step || '', verdict: an.verdict || '', at: an.at || 0, error: status === 'error' ? (an.error || 'Analiza a fost întreruptă (serverul a repornit) — pornește-o din nou') : '' } }; });
-    return sendJson(res, 200, { items: lite, ai: !!(loadAi() || {}).key, lastRun: st.lastRun || 0, lastErr: st.lastErr || '', running: !!seapBusy, lastTrack: st.lastTrack || 0, cpv: Object.values(SEAP_CPV), counties: SEAP_COUNTIES, expMax: SEAP_EXP_MAX, alertAt: SEAP_ALERT_AT });
+    return sendJson(res, 200, { items: lite, ai: !!(loadAi() || {}).key, lastRun: st.lastRun || 0, lastErr: st.lastErr || '', running: !!seapBusy, waiting: (st.queue || []).length, gate: (g => ({ n: g.n || 0, max: SEAP_MAX_DAY, block: g.block ? { at: g.block.at, status: g.block.status, msg: g.block.msg || '' } : null, probeAt: g.probeAt || 0 }))(seapGate()), lastTrack: st.lastTrack || 0, cpv: Object.values(SEAP_CPV), counties: SEAP_COUNTIES, expMax: SEAP_EXP_MAX, alertAt: SEAP_ALERT_AT });
   }
   if (parts[1] === 'manual' && req.method === 'POST') {   // licitație ofertată adăugată de mână (găsită în afara aplicației)
     const b = await readJson(req); const title = str(b.title, 300).trim(); if (!title) return sendJson(res, 400, { error: 'Scrie obiectul licitației' });
@@ -3863,13 +3926,33 @@ async function handleSeap(req, res, pathname, parsed) {
   }
   if (parts[1] === 'track' && req.method === 'POST') {   // verifică acum licitațiile ofertate (sau una singură)
     const b = await readJson(req).catch(() => ({}));
-    const r = await seapTrack(ctx.db, { key: b && b.key ? String(b.key) : '' });
+    if (seapGate().block) return sendJson(res, 409, { error: 'SEAP a restricționat serverul — nu pot verifica până nu ne deblochează' });
+    const ago = Date.now() - (seapGate().userTrackAt || 0); if (ago < 3 * 3600e3) return sendJson(res, 429, { error: `Ai verificat de curând. Mai poți verifica peste ${Math.ceil((3 * 3600e3 - ago) / 60e3)} minute — ținem traficul către SEAP mic.` });
+    seapGate().userTrackAt = Date.now(); seapGateSave();
+    const r = await seapTrack(ctx.db, { key: b && b.key ? String(b.key) : '', user: true });
+    if (r.stop && !r.checked) return sendJson(res, 409, { error: r.stop });
     return sendJson(res, 200, r);
   }
   if (parts[1] === 'refresh' && req.method === 'POST') {
     if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
+    if (seapGate().block) return sendJson(res, 409, { error: 'SEAP a restricționat serverul — căutarea e oprită' });
+    const s0 = loadSeap(), ago = Date.now() - (s0.lastRun || 0);
+    if (!seapBusy && !s0.canRun && ago < 12 * 3600e3) return sendJson(res, 429, { error: `Căutarea a rulat deja la ${new Date(s0.lastRun).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })}. Facem o singură căutare pe zi, ca SEAP să nu ne mai blocheze.` });
+    s0.canRun = false;
+    s0.lastSlot = seapDay() + ' ' + SEAP_RUN_AT[0]; saveSeap(s0);
     seapRun(ctx.db, 'manual').catch(e => console.error('[seap]', e.message));
     return sendJson(res, 200, { ok: true, running: true });
+  }
+  if (parts[1] === 'probe' && req.method === 'POST') {   // o singură cerere mică, la apăsarea administratorului: ne-au deblocat?
+    if (ctx.user.role !== 'admin') return sendJson(res, 403, { error: 'Doar administratorul' });
+    const g = seapGate(); if (!g.block) return sendJson(res, 200, { ok: true });
+    const ago = Date.now() - (g.probeAt || 0);
+    if (ago < SEAP_PROBE_EVERY) return sendJson(res, 429, { error: `Am verificat deja. Mai pot încerca peste ${Math.ceil((SEAP_PROBE_EVERY - ago) / 3600e3)} h, ca să nu prelungim blocajul.` });
+    g.probeAt = Date.now(); seapGateSave();
+    try { await seapReq('POST', 'api-pub/NoticeCommon/GetCNoticeList/', { sysNoticeTypeIds: [17], sortProperties: [], pageSize: 1, pageIndex: 0 }, false, true); }
+    catch (e) { return sendJson(res, 200, { ok: false, error: e.stop ? 'Încă suntem blocați' : e.message }); }
+    seapGate().block = null; seapGateSave(); const s1 = loadSeap(); s1.lastErr = ''; s1.canRun = true; saveSeap(s1);
+    return sendJson(res, 200, { ok: true });
   }
   const key = decodeURIComponent(parts[1] || '');
   const st = loadSeap(); const it = st.items[key];
@@ -3927,7 +4010,7 @@ async function handleSeap(req, res, pathname, parsed) {
   }
   if (parts[2] === 'zip' && req.method === 'GET') {
     // linkurile SEAP spre fișiere sunt temporare (se schimbă la fiecare afișare) → le cerem din nou acum
-    const got = await seapDownloadAll(it, 60);
+    let got; try { got = await seapDownloadAll(it, 60); } catch (e) { return sendJson(res, 409, { error: e.message }); }
     if (!got.length) return sendJson(res, 404, { error: 'Anunțul nu are documente publicate' });
     const nm = `${it.no || 'SEAP'} ${it.title}`.replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
     const files = got.map(f => { if (f.err) return [seapCleanName(f.name) + ' - EROARE.txt', Buffer.from('Nu am putut descărca documentul de pe SEAP: ' + f.err + '\n' + (f.url || ''))];
