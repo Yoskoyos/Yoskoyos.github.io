@@ -5166,6 +5166,12 @@ function renderClientsNew(list, q) {
   list.querySelectorAll('[data-fnid]').forEach(el => { const go = () => { goTab('dashboard'); focusNvr(parseInt(el.dataset.fnid)); }; el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
 }
 
+// adresa cu care se deschide un document: cele semnate electronic au pagina lor (se citește pe telefon, cu buton de descărcare); restul — fișierul
+function docHref(cid, f) {
+  const es = f.esign || {}, a = getAuth() || {};
+  if (es.status === 'signed' && es.token) return `${getProxyBase()}/s/${encodeURIComponent(es.token)}`;
+  return `${getProxyBase()}/clients/${encodeURIComponent(cid)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(a.token || '')}`;
+}
 // starea semnăturii unui document: semnat / trimis și așteaptă / nesemnat
 function docSt(f) {
   const es = f.esign || {}, t = ms => ms ? new Date(ms).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -5195,7 +5201,7 @@ function renderClPage() {
   const data = card('Date', `<dl class="cpg-dl">${line('Denumire', H(c.name))}${line('Contact', H(c.contact || ''))}${line('Telefon', tel ? `<a href="tel:${H(tel)}">${H(c.phone)}</a>` : '')}${line('E-mail', c.email ? (okMail ? `<a href="mailto:${H(c.email)}">${H(c.email)}</a>` : H(c.email)) : '')}${line('Adresa', c.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${H(c.address)}</a>` : '')}${line(c.kind === 'pj' ? 'CUI' : 'CNP', H(c.code || ''))}${line('Reg. Comerțului', H(c.regCom || ''))}${line('Montat la', fmtDate(e.installDate))}${line('Garanție până la', e.warrantyUntil ? fmtDate(e.warrantyUntil) + (e.warrantyUntil < today ? ' (expirată)' : '') : '')}${line('Echipamente', H(e.details || ''))}</dl>`);
   const F = c.contracts || [];
   const docs = card('Documente', (F.length ? `<div class="cpg-nv">${F.map(f => { const es = f.esign || {}, sg = docSt(f);
-      return `<div class="cpg-doc"><a href="${H(`${getProxyBase()}/clients/${encodeURIComponent(c.id)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(au.token || '')}`)}" target="_blank" rel="noopener"><b>${H(f.name)}</b><small>${H([f.kind === 'garantie' ? 'Garanție' : f.kind === 'pv' ? 'Proces-verbal' : 'Contract', f.validUntil ? (f.validUntil < today ? 'expirat ' : 'valabil până ') + fmtDate(f.validUntil) : ''].filter(Boolean).join(' · '))}</small>${sg && sg.sub ? `<small>${H(sg.sub)}</small>` : ''}</a>
+      return `<div class="cpg-doc"><a href="${H(docHref(c.id, f))}" target="_blank" rel="noopener"><b>${H(f.name)}</b><small>${H([f.kind === 'garantie' ? 'Garanție' : f.kind === 'pv' ? 'Proces-verbal' : 'Contract', f.validUntil ? (f.validUntil < today ? 'expirat ' : 'valabil până ') + fmtDate(f.validUntil) : ''].filter(Boolean).join(' · '))}</small>${sg && sg.sub ? `<small>${H(sg.sub)}</small>` : ''}</a>
         <span class="cpg-dr">${pill(sg)}${ed && f.ext === 'docx' && (!sg || sg.cls !== 'ok') ? `<button type="button" class="cpg-b" data-a="sign" data-f="${H(f.id)}">${es.status === 'pending' ? 'Trimite din nou' : 'Trimite la semnat'}</button>` : ''}</span></div>`; }).join('')}</div>` : '<p class="st-no">Niciun document încă.</p>')
     + (ed ? '<div class="cpg-bs"><button type="button" class="cpg-b" data-a="ctr">Generează contract</button><button type="button" class="cpg-b" data-a="pv">Proces-verbal</button><button type="button" class="cpg-b" data-a="edit-doc">Încarcă sau șterge</button></div>' : ''));
   const ids = L.map(n => String(n.id)), us = myRole() === 'admin' ? usList.filter(u => u.role === 'client' && (u.nvrIds || []).some(i => ids.includes(String(i)))) : [];
@@ -5431,7 +5437,7 @@ function renderCmFiles() {
   const all = (cmDraft && cmDraft.contracts) || [];
   const auth = getAuth();
   const row = f => {
-    const href = `${getProxyBase()}/clients/${encodeURIComponent(cmDraft.id)}/contracts/${encodeURIComponent(f.id)}?token=${encodeURIComponent(auth ? auth.token : '')}`;
+    const href = docHref(cmDraft.id, f);
     const isW = f.kind === 'garantie';
     const es = f.esign || {};
     const meta = [es.status === 'signed' ? '✍️ semnat electronic de ' + (es.signer || 'client') : es.status === 'pending' ? '⏳ trimis spre semnare' + (es.emailedTo ? ' pe ' + es.emailedTo : '') + ', așteaptă clientul' : '', f.signedAt && es.status !== 'signed' ? 'semnat ' + fmtDate(f.signedAt) : '', f.validUntil ? (isW ? 'garanție până ' : 'valabil până ') + fmtDate(f.validUntil) : '', (f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB')].filter(Boolean).join(' · ');
