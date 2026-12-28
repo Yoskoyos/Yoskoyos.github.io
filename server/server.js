@@ -58,7 +58,7 @@ const bcrypt  = require('bcryptjs');
 const PORT           = parseInt(process.env.PORT || '3000', 10);
 const BASE_DIR       = process.env.NVR_PROXY_DIR || __dirname;
 const DB_FILE        = path.join(BASE_DIR, 'db.json');
-const VERSION_NUM    = 15.1;
+const VERSION_NUM    = 15.2;
 const SECRET_FILE    = path.join(BASE_DIR, '.jwt-secret');
 const MAX_CONCURRENT = 16;   // cereri simultane către NVR-uri (miniaturile cer multe imagini)
 const MAX_BODY       = 5 * 1024 * 1024;   // 5 MB (config sincronizată)
@@ -3114,6 +3114,9 @@ function seapGateSave() { const tmp = SEAP_GATE_FILE + '.tmp'; fs.writeFileSync(
 const seapStop = msg => Object.assign(new Error(msg), { stop: true });   // e.stop → oprim toată treaba, nu trecem la cererea următoare
 const seapSoft = e => { if (e && e.stop) throw e; return null; };
 const seapAuto = () => !!(seapBusy || (seapTrackBusy && !seapTrackByUser));
+// OPRIT din 28.12.2026: Termenii SEAP interzic accesul automat fără integrare autorizată de ADR (răspuns ADR, ID 17366).
+// Nicio cerere spre e-licitatie.ro nu mai pleacă de pe server. NU se repornește decât cu autorizare scrisă de la ADR.
+const SEAP_ALLOWED = false, SEAP_OFF_MSG = 'Accesul automat la SEAP e oprit: regulile platformei nu îl permit. Caută direct în SEAP, din browser.';
 function seapGateCheck() {
   const g = seapGate();
   if (g.block) throw seapStop('SEAP a restricționat accesul serverului (HTTP ' + g.block.status + ')');
@@ -3122,6 +3125,7 @@ function seapGateCheck() {
 let seapChain = Promise.resolve(), seapLastAt = 0;
 function seapReq(method, p, body, bin, probe) {
   const run = async () => {
+    if (!SEAP_ALLOWED) throw seapStop(SEAP_OFF_MSG);
     if (!probe) seapGateCheck();
     const wait = seapLastAt + (seapAuto() ? SEAP_GAP_AUTO : SEAP_GAP_USER) - Date.now(); if (wait > 0) await sleep(wait);
     const g = seapGate(); g.n = (g.n || 0) + 1; seapGateSave();
@@ -3296,7 +3300,7 @@ async function seapRun(db, reason) {
 }
 const seapVisible = it => it.inArea && it.exp && it.exp.status !== 'over' && (!it.deadline || Date.parse(it.deadline) > Date.now()) && it.status !== 'ignored';
 async function seapTick(db) {
-  if (process.env.SEAP === '0') return;
+  if (!SEAP_ALLOWED || process.env.SEAP === '0') return;
   const hm = new Date().toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hour12: false });
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
   const st0 = loadSeap();
@@ -3915,7 +3919,7 @@ async function handleSeap(req, res, pathname, parsed) {
     const lite = items.map(it => { if (!it.analysis) return it; const an = it.analysis;
       const status = an.status === 'running' && !aiJobs.has(it.key) ? 'error' : an.status;
       return { ...it, analysis: { status, step: an.step || '', verdict: an.verdict || '', at: an.at || 0, error: status === 'error' ? (an.error || 'Analiza a fost întreruptă (serverul a repornit) — pornește-o din nou') : '' } }; });
-    return sendJson(res, 200, { items: lite, ai: !!(loadAi() || {}).key, lastRun: st.lastRun || 0, lastErr: st.lastErr || '', running: !!seapBusy, waiting: (st.queue || []).length, gate: (g => ({ n: g.n || 0, max: SEAP_MAX_DAY, block: g.block ? { at: g.block.at, status: g.block.status, msg: g.block.msg || '' } : null, probeAt: g.probeAt || 0 }))(seapGate()), lastTrack: st.lastTrack || 0, cpv: Object.values(SEAP_CPV), counties: SEAP_COUNTIES, expMax: SEAP_EXP_MAX, alertAt: SEAP_ALERT_AT });
+    return sendJson(res, 200, { items: lite, ai: !!(loadAi() || {}).key, lastRun: st.lastRun || 0, off: !SEAP_ALLOWED, lastErr: SEAP_ALLOWED ? st.lastErr || '' : '', running: !!seapBusy, waiting: (st.queue || []).length, gate: (g => ({ n: g.n || 0, max: SEAP_MAX_DAY, block: g.block ? { at: g.block.at, status: g.block.status, msg: g.block.msg || '' } : null, probeAt: g.probeAt || 0 }))(seapGate()), lastTrack: st.lastTrack || 0, cpv: Object.values(SEAP_CPV), counties: SEAP_COUNTIES, expMax: SEAP_EXP_MAX, alertAt: SEAP_ALERT_AT });
   }
   if (parts[1] === 'manual' && req.method === 'POST') {   // licitație ofertată adăugată de mână (găsită în afara aplicației)
     const b = await readJson(req); const title = str(b.title, 300).trim(); if (!title) return sendJson(res, 400, { error: 'Scrie obiectul licitației' });
@@ -3925,6 +3929,7 @@ async function handleSeap(req, res, pathname, parsed) {
       value: num(b.value) || null, deadline: str(b.deadline, 40), published: '', url: /^https?:\/\//.test(url0) ? url0 : '', docs: [], exp: { status: 'none' }, inArea: true, status: 'applied', firstSeen: Date.now(), manual: true, bid: seapBid(b.bid || {}) };
     st.items[it.key] = it; saveSeap(st); return sendJson(res, 200, { item: it });
   }
+  if (!SEAP_ALLOWED && ((['track', 'refresh', 'probe'].includes(parts[1]) && req.method === 'POST') || parts[2] === 'zip' || (parts[2] === 'analysis' && req.method === 'POST'))) return sendJson(res, 409, { error: SEAP_OFF_MSG });
   if (parts[1] === 'track' && req.method === 'POST') {   // verifică acum licitațiile ofertate (sau una singură)
     const b = await readJson(req).catch(() => ({}));
     if (seapGate().block) return sendJson(res, 409, { error: 'SEAP a restricționat serverul — nu pot verifica până nu ne deblochează' });
